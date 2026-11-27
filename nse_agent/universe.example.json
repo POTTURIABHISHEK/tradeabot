@@ -1,0 +1,513 @@
+{
+  "__comment__": "Edit freely. Each stock needs a sector; mark asm_gsm / t2t / circuit_locked true to block it. 'yahoo' is the free-data ticker; Kotak uses the symbol name or a 'token'.",
+  "__indices__": {
+    "NIFTY": {
+      "search": "Nifty 50",
+      "yahoo": "^NSEI"
+    },
+    "INDIA_VIX": {
+      "search": "India VIX",
+      "yahoo": "^INDIAVIX"
+    }
+  },
+  "__sectors__": {
+    "BANK": {
+      "search": "Nifty Bank"
+    },
+    "FIN": {
+      "search": "Nifty Fin Service"
+    },
+    "IT": {
+      "search": "Nifty IT"
+    },
+    "PHARMA": {
+      "search": "Nifty Pharma"
+    },
+    "AUTO": {
+      "search": "Nifty Auto"
+    },
+    "FMCG": {
+      "search": "Nifty FMCG"
+    },
+    "METAL": {
+      "search": "Nifty Metal"
+    },
+    "ENERGY": {
+      "search": "Nifty Energy"
+    },
+    "INFRA": {
+      "search": "Nifty Infra"
+    },
+    "CONSUMPTION": {
+      "search": "Nifty Consumption"
+    }
+  },
+  "HDFCBANK": {
+    "sector": "BANK",
+    "sector_search": "Nifty Bank",
+    "yahoo": "HDFCBANK.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "ICICIBANK": {
+    "sector": "BANK",
+    "sector_search": "Nifty Bank",
+    "yahoo": "ICICIBANK.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "SBIN": {
+    "sector": "BANK",
+    "sector_search": "Nifty Bank",
+    "yahoo": "SBIN.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "KOTAKBANK": {
+    "sector": "BANK",
+    "sector_search": "Nifty Bank",
+    "yahoo": "KOTAKBANK.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "AXISBANK": {
+    "sector": "BANK",
+    "sector_search": "Nifty Bank",
+    "yahoo": "AXISBANK.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "INDUSINDBK": {
+    "sector": "BANK",
+    "sector_search": "Nifty Bank",
+    "yahoo": "INDUSINDBK.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "BAJFINANCE": {
+    "sector": "FIN",
+    "sector_search": "Nifty Fin Service",
+    "yahoo": "BAJFINANCE.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "BAJAJFINSV": {
+    "sector": "FIN",
+    "sector_search": "Nifty Fin Service",
+    "yahoo": "BAJAJFINSV.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "SHRIRAMFIN": {
+    "sector": "FIN",
+    "sector_search": "Nifty Fin Service",
+    "yahoo": "SHRIRAMFIN.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "HDFCLIFE": {
+    "sector": "FIN",
+    "sector_search": "Nifty Fin Service",
+    "yahoo": "HDFCLIFE.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "SBILIFE": {
+    "sector": "FIN",
+    "sector_search": "Nifty Fin Service",
+    "yahoo": "SBILIFE.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "JIOFIN": {
+    "sector": "FIN",
+    "sector_search": "Nifty Fin Service",
+    "yahoo": "JIOFIN.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "TCS": {
+    "sector": "IT",
+    "sector_search": "Nifty IT",
+    "yahoo": "TCS.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "INFY": {
+    "sector": "IT",
+    "sector_search": "Nifty IT",
+    "yahoo": "INFY.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "HCLTECH": {
+    "sector": "IT",
+    "sector_search": "Nifty IT",
+    "yahoo": "HCLTECH.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "WIPRO": {
+    "sector": "IT",
+    "sector_search": "Nifty IT",
+    "yahoo": "WIPRO.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "TECHM": {
+    "sector": "IT",
+    "sector_search": "Nifty IT",
+    "yahoo": "TECHM.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "SUNPHARMA": {
+    "sector": "PHARMA",
+    "sector_search": "Nifty Pharma",
+    "yahoo": "SUNPHARMA.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "CIPLA": {
+    "sector": "PHARMA",
+    "sector_search": "Nifty Pharma",
+    "yahoo": "CIPLA.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "DRREDDY": {
+    "sector": "PHARMA",
+    "sector_search": "Nifty Pharma",
+    "yahoo": "DRREDDY.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "APOLLOHOSP": {
+    "sector": "PHARMA",
+    "sector_search": "Nifty Pharma",
+    "yahoo": "APOLLOHOSP.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "MARUTI": {
+    "sector": "AUTO",
+    "sector_search": "Nifty Auto",
+    "yahoo": "MARUTI.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "M&M": {
+    "sector": "AUTO",
+    "sector_search": "Nifty Auto",
+    "yahoo": "M&M.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "BAJAJ-AUTO": {
+    "sector": "AUTO",
+    "sector_search": "Nifty Auto",
+    "yahoo": "BAJAJ-AUTO.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "EICHERMOT": {
+    "sector": "AUTO",
+    "sector_search": "Nifty Auto",
+    "yahoo": "EICHERMOT.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "HEROMOTOCO": {
+    "sector": "AUTO",
+    "sector_search": "Nifty Auto",
+    "yahoo": "HEROMOTOCO.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "TMPV": {
+    "sector": "AUTO",
+    "sector_search": "Nifty Auto",
+    "yahoo": "TMPV.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "HINDUNILVR": {
+    "sector": "FMCG",
+    "sector_search": "Nifty FMCG",
+    "yahoo": "HINDUNILVR.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "ITC": {
+    "sector": "FMCG",
+    "sector_search": "Nifty FMCG",
+    "yahoo": "ITC.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "NESTLEIND": {
+    "sector": "FMCG",
+    "sector_search": "Nifty FMCG",
+    "yahoo": "NESTLEIND.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "TATACONSUM": {
+    "sector": "FMCG",
+    "sector_search": "Nifty FMCG",
+    "yahoo": "TATACONSUM.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "BRITANNIA": {
+    "sector": "FMCG",
+    "sector_search": "Nifty FMCG",
+    "yahoo": "BRITANNIA.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "TATASTEEL": {
+    "sector": "METAL",
+    "sector_search": "Nifty Metal",
+    "yahoo": "TATASTEEL.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "JSWSTEEL": {
+    "sector": "METAL",
+    "sector_search": "Nifty Metal",
+    "yahoo": "JSWSTEEL.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "HINDALCO": {
+    "sector": "METAL",
+    "sector_search": "Nifty Metal",
+    "yahoo": "HINDALCO.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "ADANIENT": {
+    "sector": "METAL",
+    "sector_search": "Nifty Metal",
+    "yahoo": "ADANIENT.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "RELIANCE": {
+    "sector": "ENERGY",
+    "sector_search": "Nifty Energy",
+    "yahoo": "RELIANCE.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "ONGC": {
+    "sector": "ENERGY",
+    "sector_search": "Nifty Energy",
+    "yahoo": "ONGC.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "NTPC": {
+    "sector": "ENERGY",
+    "sector_search": "Nifty Energy",
+    "yahoo": "NTPC.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "POWERGRID": {
+    "sector": "ENERGY",
+    "sector_search": "Nifty Energy",
+    "yahoo": "POWERGRID.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "COALINDIA": {
+    "sector": "ENERGY",
+    "sector_search": "Nifty Energy",
+    "yahoo": "COALINDIA.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "LT": {
+    "sector": "INFRA",
+    "sector_search": "Nifty Infra",
+    "yahoo": "LT.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "ULTRACEMCO": {
+    "sector": "INFRA",
+    "sector_search": "Nifty Infra",
+    "yahoo": "ULTRACEMCO.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "GRASIM": {
+    "sector": "INFRA",
+    "sector_search": "Nifty Infra",
+    "yahoo": "GRASIM.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "ADANIPORTS": {
+    "sector": "INFRA",
+    "sector_search": "Nifty Infra",
+    "yahoo": "ADANIPORTS.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "BHARTIARTL": {
+    "sector": "INFRA",
+    "sector_search": "Nifty Infra",
+    "yahoo": "BHARTIARTL.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "BEL": {
+    "sector": "INFRA",
+    "sector_search": "Nifty Infra",
+    "yahoo": "BEL.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "TITAN": {
+    "sector": "CONSUMPTION",
+    "sector_search": "Nifty Consumption",
+    "yahoo": "TITAN.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "TRENT": {
+    "sector": "CONSUMPTION",
+    "sector_search": "Nifty Consumption",
+    "yahoo": "TRENT.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "ASIANPAINT": {
+    "sector": "CONSUMPTION",
+    "sector_search": "Nifty Consumption",
+    "yahoo": "ASIANPAINT.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "ETERNAL": {
+    "sector": "CONSUMPTION",
+    "sector_search": "Nifty Consumption",
+    "yahoo": "ETERNAL.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "INDIGO": {
+    "sector": "CONSUMPTION",
+    "sector_search": "Nifty Consumption",
+    "yahoo": "INDIGO.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  }
+}

@@ -1,0 +1,884 @@
+//@version=5
+indicator("AI Lorentzian + Hull + Nadaraya ULTIMATE PRO V14 [NSE Edition + Regime Filter]", overlay=true, max_labels_count=500, max_lines_count=500, max_boxes_count=200)
+
+// ==========================================
+// CHANGELOG V13 -> V14 (Sideways-Market Fix)
+// 1. use_adx_filter / adx_threshold and use_vol_filter / vol_multiplier were
+//    declared inputs that NEVER gated any signal (dead code) - now enforced.
+// 2. no_trend hardcoded ADX<13 replaced by your configurable adx_threshold as
+//    the real gate; 13 kept only as an absolute floor safety net.
+// 3. NEW Layer 12: Market Regime Filter (Choppiness Index + ADX-rising check).
+//    This is a hard gate - it blocks trades outright when the market is
+//    range-bound, regardless of how many trend layers agree. This is the
+//    single biggest miss in V13: every layer you had was a trend-following
+//    layer, so all of them can whipsaw together in a sideways market.
+// 4. Dashboard: new "Regime" row shows live Choppiness value + ADX slope so
+//    you can SEE why a trade is being blocked instead of guessing.
+// ==========================================
+
+// ==========================================
+// 1. ALL INPUTS
+// ==========================================
+gp_ml = "Layer 1: Lorentzian ML Settings"
+k_neighbors  = input.int(8,    "K-Nearest Neighbors (k-NN)",  minval=1,   maxval=20,  group=gp_ml)
+search_depth = input.int(150,  "Historical Search Lookback",   minval=50,  maxval=300, group=gp_ml)
+ml_threshold = input.float(5.0,"ML Score Threshold",           minval=1.0, maxval=8.0, step=0.5, group=gp_ml)
+
+gp_nw = "Layer 2: Nadaraya-Watson Envelope"
+nw_len  = input.int(150,   "Kernel Window Size",        minval=10,  maxval=300, group=gp_nw)
+nw_h    = input.float(8.0, "Kernel Bandwidth",          minval=1.0, maxval=50.0,step=0.5,  group=gp_nw)
+nw_mult = input.float(2.0, "Envelope Width Multiplier", minval=0.5, maxval=5.0, step=0.1,  group=gp_nw)
+
+gp_filters = "Layer 3: Base Filters"
+use_ema        = input.bool(true,  "Use 200 EMA Macro Filter",        group=gp_filters)
+ema_len        = input.int(200,    "EMA Filter Length",                group=gp_filters)
+hull_len       = input.int(55,     "Hull Suite Length",                group=gp_filters)
+use_vol_filter = input.bool(true,  "Enable Relative Volume Filter",    group=gp_filters, tooltip="FIXED IN V14: this now actually gates trades. Requires ToD-relative volume >= the multiplier below.")
+vol_ma_len     = input.int(20,     "Volume MA Length",                 group=gp_filters)
+vol_multiplier = input.float(1.2,  "Volume Spike Multiplier",          minval=0.5, maxval=3.0, step=0.1, group=gp_filters)
+use_adx_filter = input.bool(true,  "Enable ADX Trend Strength Filter", group=gp_filters, tooltip="FIXED IN V14: this now actually gates trades. Requires ADX >= threshold below.")
+adx_len        = input.int(14,     "ADX Length",                       group=gp_filters)
+adx_threshold  = input.int(18,     "ADX Minimum Threshold",            minval=10, maxval=50, group=gp_filters)
+
+gp_struct = "Layer 4: Market Structure (BOS/CHoCH)"
+struct_len         = input.int(5,    "Swing Pivot Length (bars each side)", minval=2, maxval=20, group=gp_struct)
+show_struct_labels = input.bool(true, "Show HH/HL/LH/LL Labels",            group=gp_struct)
+show_bos_choch     = input.bool(true, "Show BOS / CHoCH Labels",            group=gp_struct)
+
+gp_atr = "Layer 5: ATR Stop Loss & Risk-Reward"
+atr_len     = input.int(14,    "ATR Length",                   group=gp_atr)
+atr_mult_sl = input.float(2.0, "ATR Multiplier for Stop Loss", minval=0.5, maxval=5.0,  step=0.1, group=gp_atr)
+rr_ratio_1  = input.float(1.5, "Target 1 Risk:Reward",         minval=0.5, maxval=10.0, step=0.5, group=gp_atr)
+rr_ratio_2  = input.float(3.0, "Target 2 Risk:Reward",         minval=0.5, maxval=10.0, step=0.5, group=gp_atr)
+show_rr_box = input.bool(true,  "Show Risk-Reward Box (Last Signal Only)", group=gp_atr)
+
+gp_rs = "Layer 6: Relative Strength vs Index"
+use_rs_filter = input.bool(true,          "Enable Relative Strength Filter", group=gp_rs)
+rs_symbol     = input.symbol("NSE:NIFTY", "Benchmark Index Symbol",          group=gp_rs)
+rs_len        = input.int(20,             "RS Lookback Length",               minval=5, maxval=100, group=gp_rs)
+
+gp_st = "Layer 7: Supertrend Confirmation"
+use_supertrend = input.bool(true,  "Enable Supertrend Confirmation", group=gp_st)
+st_factor      = input.float(3.0,  "Supertrend Factor",              minval=1.0, maxval=10.0, step=0.5, group=gp_st)
+st_atr_period  = input.int(10,     "Supertrend ATR Period",          group=gp_st)
+
+gp_vwap = "Layer 8: Rolling VWAP (Score Only)"
+use_vwap_score = input.bool(true, "Include VWAP Dev in Score", group=gp_vwap)
+vwap_ma_len    = input.int(20,    "Rolling VWAP Length (bars)", group=gp_vwap)
+
+gp_ext = "Layer 8b: Parabolic Guard — Price Acceleration Based"
+use_ext_guard    = input.bool(true,  "Enable Parabolic Guard",                  group=gp_ext, tooltip="Blocks only when price ACCELERATION is extreme — not just distance from mean. A breakout moving fast is fine. A stock that drifted far over many bars and stalled is parabolic.")
+parabolic_bars   = input.int(3,      "Lookback bars for acceleration check",    minval=2, maxval=10, group=gp_ext, tooltip="How many bars to measure the recent price jump. 3 = checks if price moved extreme amount in last 3 bars.")
+parabolic_atr_x  = input.float(3.0,  "Max allowed move in N bars (x ATR)",     minval=1.0, maxval=8.0, step=0.5, group=gp_ext, tooltip="If price moved more than this x ATR in last N bars AND score is low, block. 3.0 = 3x ATR in 3 bars = extreme. Good breakouts allowed since score remains high.")
+grace_bars_bos   = input.int(15,     "BOS Grace Period (bars)",                 minval=5, maxval=30, group=gp_ext, tooltip="Bars after a BOS where parabolic check is suppressed.")
+grace_bars_choch = input.int(20,     "CHoCH Grace Period (bars)",               minval=5, maxval=40, group=gp_ext, tooltip="Bars after a CHoCH (reversal) where parabolic check is suppressed. Longer because CHoCH reversals take more time to develop.")
+grace_bars_signal = input.int(6,     "Signal Grace Period (bars)",              minval=2, maxval=20, group=gp_ext, tooltip="FIX: Once ML score + structure are already strong enough to be a real trade candidate, the accel guard is suppressed for this many bars. Stops STRONG BUY -> REJECTED -> STRONG BUY flip-flopping right after your own entry candle.")
+
+gp_candle = "Layer 8c: Candle Quality Filter"
+use_candle_filter  = input.bool(true,  "Enable Candle Quality Filter",         group=gp_candle)
+candle_atr_thresh  = input.float(0.4,  "Strong Adverse Candle (x ATR)",        minval=0.1, maxval=2.0, step=0.1, group=gp_candle)
+min_hull_streak    = input.int(2,      "Min Hull Streak Before Signal",         minval=1, maxval=10, group=gp_candle)
+min_close_position = input.float(0.45, "Min Close Position in Bar (Buy)",       minval=0.1, maxval=0.9, step=0.05, group=gp_candle)
+
+gp_mtf = "Layer 9: Multi-Timeframe Confirmation"
+use_mtf_filter = input.bool(true,  "Enable MTF Trend Confirmation", group=gp_mtf)
+mtf_tf_1       = input.timeframe("W",  "Higher TF #1 (Weekly)",    group=gp_mtf)
+mtf_tf_2       = input.timeframe("M",  "Higher TF #2 (Monthly)",   group=gp_mtf)
+mtf_ema_len    = input.int(20,     "MTF EMA Length",                group=gp_mtf)
+
+gp_inst = "Layer 10: Institutional Volume Detection"
+use_inst_filter = input.bool(true,  "Enable Institutional Volume Detection",    group=gp_inst)
+inst_vol_mult   = input.float(2.0,  "Institutional Volume Multiplier (vs avg)", minval=1.5, maxval=6.0, step=0.1, group=gp_inst)
+inst_body_pct   = input.float(55.0, "Min Candle Body % for Institutional Bar",  minval=30.0, maxval=95.0, step=5.0, group=gp_inst)
+
+gp_sector = "Layer 11: Sector Trend Alignment"
+use_sector     = input.bool(false,         "Enable Sector Alignment Check",  group=gp_sector)
+sector_sym     = input.symbol("NSE:CNXIT", "Sector Index Symbol",            group=gp_sector, tooltip="IT=NSE:CNXIT | Bank=NSE:BANKNIFTY | Pharma=NSE:CNXPHARMA | Auto=NSE:CNXAUTO | FMCG=NSE:CNXFMCG")
+sector_ema_len = input.int(20,             "Sector EMA Length",              group=gp_sector)
+
+gp_regime = "Layer 12: Market Regime Filter (NEW — blocks sideways chop)"
+use_regime_filter   = input.bool(true,  "Enable Regime Filter", group=gp_regime, tooltip="Hard gate. Blocks ALL trades when the market is measured as range-bound/choppy, regardless of how many other layers agree. This is the fix for 'works in trend, bleeds in sideways'.")
+regime_len           = input.int(14,    "Choppiness Index Lookback",           minval=5, maxval=50, group=gp_regime)
+chop_threshold       = input.float(58.0,"Choppiness Threshold (>= = sideways)",minval=30.0, maxval=80.0, step=1.0, group=gp_regime, tooltip="Choppiness Index scale 0-100. Above this value the market is statistically range-bound. 61.8 and 38.2 are the classic Fibonacci reference levels; 58 is a slightly earlier/safer trigger.")
+require_adx_rising   = input.bool(true, "Also Require ADX Rising",             group=gp_regime, tooltip="Extra confirmation: even if Choppiness is below threshold, require ADX to be higher than it was 3 bars ago — i.e. momentum must actually be BUILDING, not just 'not flat yet'.")
+
+// ==========================================
+// 2. FEATURE ENGINEERING (ML)
+// ==========================================
+normalize(val, len) =>
+    float lo  = ta.lowest(val, len)
+    float hi  = ta.highest(val, len)
+    float rng = hi - lo
+    rng == 0 ? 50.0 : ((val - lo) / rng) * 100.0
+
+f_rsi             = normalize(ta.rsi(close, 14), 100)
+f_mfi             = normalize(ta.mfi(close, 14), 100)
+f_cci             = normalize(ta.cci(close, 20), 100)
+[_, _, f_adx_raw] = ta.dmi(adx_len, adx_len)
+f_adx_n           = normalize(f_adx_raw, 100)
+float raw_rsi     = ta.rsi(close, 14)
+float adx_value   = f_adx_raw
+
+// ==========================================
+// 3. LORENTZIAN CLASSIFICATION
+// ==========================================
+get_knn_score(n_rsi, n_mfi, n_cci, n_adx) =>
+    array<float> dists = array.new_float(search_depth)
+    array<int>   dirs  = array.new_int(search_depth)
+    for i = 1 to search_depth
+        float d = math.log(1.0 + math.abs(n_rsi - nz(n_rsi[i]))) +
+                  math.log(1.0 + math.abs(n_mfi - nz(n_mfi[i]))) +
+                  math.log(1.0 + math.abs(n_cci - nz(n_cci[i]))) +
+                  math.log(1.0 + math.abs(n_adx - nz(n_adx[i])))
+        array.set(dists, i - 1, d)
+        int dir = nz(close[math.max(0, i - 4)]) > nz(close[i]) ? 1 : -1
+        array.set(dirs, i - 1, dir)
+    array<int> sidx = array.new_int(search_depth)
+    for i = 0 to search_depth - 1
+        array.set(sidx, i, i)
+    for i = 0 to k_neighbors - 1
+        int mi = i
+        for j = i + 1 to search_depth - 1
+            if array.get(dists, array.get(sidx, j)) < array.get(dists, array.get(sidx, mi))
+                mi := j
+        int tmp = array.get(sidx, i)
+        array.set(sidx, i, array.get(sidx, mi))
+        array.set(sidx, mi, tmp)
+    float tw = 0.0
+    float wd = 0.0
+    for i = 0 to k_neighbors - 1
+        int   idx = array.get(sidx, i)
+        float d   = array.get(dists, idx)
+        float w   = 1.0 / (1.0 + d)
+        wd += array.get(dirs, idx) * w
+        tw += w
+    (wd / tw) * 8.0
+
+float ml_score       = get_knn_score(f_rsi, f_mfi, f_cci, f_adx_n)
+bool  ml_bullish_dir = ml_score >= 0
+
+// ==========================================
+// 4. NADARAYA-WATSON ESTIMATOR
+// ==========================================
+calc_causal_nw(src, len, h) =>
+    float ss = 0.0
+    float sw = 0.0
+    for i = 0 to len - 1
+        float w = math.exp(-(i * i) / (2.0 * h * h))
+        ss += nz(src[i]) * w
+        sw += w
+    ss / sw
+
+float nw_center = calc_causal_nw(close, nw_len, nw_h)
+float nw_mae    = ta.sma(math.abs(close - nw_center), nw_len) * nw_mult
+float nw_upper  = nw_center + nw_mae
+float nw_lower  = nw_center - nw_mae
+
+// ==========================================
+// 5. HULL, EMA, VOLUME, ADX, ATR
+// ==========================================
+float ema_filter = ta.ema(close, ema_len)
+float hull_val   = ta.wma(2.0 * ta.wma(close, hull_len / 2) - ta.wma(close, hull_len), math.round(math.sqrt(hull_len)))
+bool  hull_green = hull_val > hull_val[1]
+bool  hull_red   = hull_val < hull_val[1]
+float vol_ma     = ta.sma(volume, vol_ma_len)
+float rvol_ratio = volume / vol_ma
+float atr_val    = ta.atr(atr_len)
+
+// ==========================================
+// TIME-OF-DAY RELATIVE VOLUME
+// NSE volume is U-shaped (heavy 9:15-11:00, thin midday, picks up near close).
+// A flat trailing SMA of volume stays inflated by the morning rush well into the
+// afternoon, so every midday bar looks "dead" next to it even when it's completely
+// normal for that time slot. Fix: track a running average volume PER intraday slot
+// (e.g. per 15-min bucket) across days, and compare each bar to its own slot's
+// historical average instead of a flat trailing window.
+// ==========================================
+var array<float> volSumTOD = array.new_float(60, 0.0)
+var array<int>   volCntTOD = array.new_int(60, 0)
+var int session_bar_idx    = 0
+
+bool new_trading_day = ta.change(dayofmonth(time)) != 0 or barstate.isfirst
+session_bar_idx := new_trading_day ? 0 : session_bar_idx + 1
+int tod_slot = math.min(session_bar_idx, 59)
+
+float slot_cnt     = array.get(volCntTOD, tod_slot)
+float avg_vol_tod  = slot_cnt > 0 ? array.get(volSumTOD, tod_slot) / slot_cnt : vol_ma
+float rvol_tod_ratio = avg_vol_tod > 0 ? volume / avg_vol_tod : rvol_ratio
+
+// update the slot's running average AFTER computing this bar's ratio (no lookahead)
+array.set(volSumTOD, tod_slot, array.get(volSumTOD, tod_slot) + volume)
+array.set(volCntTOD, tod_slot, array.get(volCntTOD, tod_slot) + 1)
+
+// ==========================================
+// LAYER 4: MARKET STRUCTURE
+// ==========================================
+float ph = ta.pivothigh(high, struct_len, struct_len)
+float pl  = ta.pivotlow(low,  struct_len, struct_len)
+
+var float lastSwingHigh = na
+var float prevSwingHigh = na
+var float lastSwingLow  = na
+var float prevSwingLow  = na
+var int   structTrend   = 0
+
+if not na(ph)
+    prevSwingHigh := lastSwingHigh
+    lastSwingHigh := ph
+if not na(pl)
+    prevSwingLow := lastSwingLow
+    lastSwingLow := pl
+
+bool isHH = not na(ph) and not na(prevSwingHigh) and ph > prevSwingHigh
+bool isLH = not na(ph) and not na(prevSwingHigh) and ph < prevSwingHigh
+bool isHL = not na(pl) and not na(prevSwingLow)  and pl > prevSwingLow
+bool isLL = not na(pl) and not na(prevSwingLow)  and pl < prevSwingLow
+
+bool brokeAboveLastHigh = not na(lastSwingHigh) and ta.crossover(close,  lastSwingHigh)
+bool brokeBelowLastLow  = not na(lastSwingLow)  and ta.crossunder(close, lastSwingLow)
+
+bool bullishBOS   = false
+bool bullishCHoCH = false
+bool bearishBOS   = false
+bool bearishCHoCH = false
+
+if brokeAboveLastHigh
+    if structTrend == -1
+        bullishCHoCH := true
+        structTrend  := 1
+    else
+        bullishBOS  := true
+        structTrend := 1
+
+if brokeBelowLastLow
+    if structTrend == 1
+        bearishCHoCH := true
+        structTrend  := -1
+    else
+        bearishBOS  := true
+        structTrend := -1
+
+// separate grace counters for BOS and CHoCH
+// BOS = trend continuation — shorter grace needed
+// CHoCH = trend reversal — longer grace needed (reversal moves take time)
+var int bars_since_bos   = 999
+var int bars_since_choch = 999
+
+if bullishBOS or bearishBOS
+    bars_since_bos := 0
+else
+    bars_since_bos := math.min(bars_since_bos + 1, 999)
+
+if bullishCHoCH or bearishCHoCH
+    bars_since_choch := 0
+else
+    bars_since_choch := math.min(bars_since_choch + 1, 999)
+
+int struct_stars = 0
+if ml_bullish_dir
+    if structTrend == 1 and (bullishBOS or (not bullishCHoCH and not bearishCHoCH and not bearishBOS))
+        struct_stars := isHH and isHL ? 5 : 4
+    else if bullishCHoCH
+        struct_stars := 3
+    else if structTrend == -1
+        struct_stars := 1
+    else
+        struct_stars := 2
+else
+    if structTrend == -1 and (bearishBOS or (not bullishCHoCH and not bearishCHoCH and not bullishBOS))
+        struct_stars := isLL and isLH ? 5 : 4
+    else if bearishCHoCH
+        struct_stars := 3
+    else if structTrend == 1
+        struct_stars := 1
+    else
+        struct_stars := 2
+
+// grace after a strong RAW signal candidate (ML score already at/above threshold
+// with decent structure), independent of confirmed_buy/sell (defined later — would
+// create a circular dependency). This is what stops STRONG BUY from flipping to
+// REJECTED 2-3 bars after it fires, then flipping back — the accel guard was
+// re-measuring the same breakout move that WAS the signal and disqualifying it after.
+bool raw_signal_candidate = math.abs(ml_score) >= ml_threshold and struct_stars >= 3
+var int bars_since_raw_signal = 999
+if raw_signal_candidate
+    bars_since_raw_signal := 0
+else
+    bars_since_raw_signal := math.min(bars_since_raw_signal + 1, 999)
+bool in_signal_grace = bars_since_raw_signal <= grace_bars_signal
+
+// In grace if EITHER BOS within grace_bars_bos OR CHoCH within grace_bars_choch OR a raw signal fired recently
+bool in_bos_grace   = bars_since_bos   <= grace_bars_bos
+bool in_choch_grace = bars_since_choch <= grace_bars_choch
+bool in_breakout_grace = in_bos_grace or in_choch_grace or in_signal_grace
+
+// ==========================================
+// LAYER 5: ATR STOP LOSS
+// ==========================================
+float sl_long_dist  = atr_val * atr_mult_sl
+float sl_short_dist = atr_val * atr_mult_sl
+
+// ==========================================
+// LAYER 6: RELATIVE STRENGTH
+// ==========================================
+float rs_index_close = request.security(rs_symbol, timeframe.period, close, lookahead=barmerge.lookahead_off)
+float stock_roc      = (close          - close[rs_len])          / close[rs_len]          * 100
+float index_roc      = (rs_index_close - rs_index_close[rs_len]) / rs_index_close[rs_len] * 100
+float rs_diff        = stock_roc - index_roc
+
+int rs_stars = 0
+if ml_bullish_dir
+    rs_stars := rs_diff >= 5 ? 5 : rs_diff >= 2 ? 4 : rs_diff >= 0 ? 3 : rs_diff >= -3 ? 2 : 1
+else
+    rs_stars := rs_diff <= -5 ? 5 : rs_diff <= -2 ? 4 : rs_diff <= 0 ? 3 : rs_diff <= 3 ? 2 : 1
+
+bool rs_ok = not use_rs_filter or (ml_bullish_dir ? rs_diff > -5 : rs_diff < 5)
+
+// ==========================================
+// LAYER 7: SUPERTREND
+// ==========================================
+[st_line, st_dir] = ta.supertrend(st_factor, st_atr_period)
+bool st_bullish = st_dir < 0
+bool st_bearish = st_dir > 0
+
+int st_stars = 0
+if ml_bullish_dir
+    st_stars := st_bullish ? (st_dir < 0 and st_dir[1] >= 0 ? 5 : 4) : 1
+else
+    st_stars := st_bearish ? (st_dir > 0 and st_dir[1] <= 0 ? 5 : 4) : 1
+
+bool st_ok = not use_supertrend or (ml_bullish_dir ? st_bullish : st_bearish)
+
+// ==========================================
+// LAYER 8: ROLLING VWAP — SCORE ONLY
+// ==========================================
+float rolling_vwap = ta.sma(hlc3, vwap_ma_len)
+float vwap_dev_pct = (close - rolling_vwap) / rolling_vwap * 100
+float abs_dev      = math.abs(vwap_dev_pct)
+
+int vwap_stars = 0
+if use_vwap_score
+    vwap_stars := abs_dev <= 1.5 ? 5 : abs_dev <= 4.0 ? 4 : abs_dev <= 8.0 ? 3 : abs_dev <= 14.0 ? 2 : 1
+else
+    vwap_stars := 3
+
+// ==========================================
+// LAYER 8b: PRICE ACCELERATION GUARD (replaces distance-from-mean guard)
+//
+// Instead of measuring HOW FAR price is from VWAP (which blocks all breakouts),
+// we measure HOW FAST price moved recently. A stock that jumped 3 ATRs in 3 bars
+// is fast (potentially dangerous). A stock that drifted 5 ATRs over 20 bars is
+// extended but not parabolic. Grace period suppresses this for fresh BOS/CHoCH.
+// ==========================================
+float recent_move     = math.abs(close - close[parabolic_bars])
+float parabolic_level = atr_val * parabolic_atr_x
+
+// Only flag as parabolic if: fast move AND not in grace period
+bool extended_price = use_ext_guard and (recent_move > parabolic_level) and not in_breakout_grace
+
+// ==========================================
+// LAYER 8c: CANDLE QUALITY CHECKS
+// ==========================================
+bool candle_bullish  = close > open
+bool candle_bearish  = close < open
+float candle_body_sz = math.abs(close - open)
+
+bool strong_red_bar   = candle_bearish and candle_body_sz > atr_val * candle_atr_thresh
+bool strong_green_bar = candle_bullish and candle_body_sz > atr_val * candle_atr_thresh
+
+float bar_range      = high - low
+float close_position = bar_range > 0 ? (close - low) / bar_range : 0.5
+
+bool good_close_for_buy  = close_position >= min_close_position
+bool good_close_for_sell = close_position <= (1.0 - min_close_position)
+
+var int hull_streak = 0
+hull_streak          := hull_green ? math.max(hull_streak + 1, 1) : hull_red ? math.min(hull_streak - 1, -1) : 0
+bool hull_aligned    = (ml_bullish_dir and hull_green) or (not ml_bullish_dir and hull_red)
+int  hull_streak_abs = math.abs(hull_streak)
+
+bool hull_ok_bull = hull_green and hull_streak >= min_hull_streak
+bool hull_ok_bear = hull_red   and hull_streak <= -min_hull_streak
+
+int hull_stars = 0
+if hull_aligned
+    hull_stars := hull_streak_abs >= 10 ? 5 : hull_streak_abs >= 7 ? 4 : hull_streak_abs >= 4 ? 3 : hull_streak_abs >= 2 ? 2 : 1
+
+bool candle_ok_buy  = not use_candle_filter or (not strong_red_bar   and good_close_for_buy)
+bool candle_ok_sell = not use_candle_filter or (not strong_green_bar and good_close_for_sell)
+
+int candle_stars = candle_bullish and good_close_for_buy ? 5 : candle_bullish ? 3 : strong_red_bar ? 1 : 2
+
+// ==========================================
+// LAYER 9: MTF
+// ==========================================
+float mtf1_close = request.security(syminfo.tickerid, mtf_tf_1, close,                      lookahead=barmerge.lookahead_off)
+float mtf1_ema   = request.security(syminfo.tickerid, mtf_tf_1, ta.ema(close, mtf_ema_len), lookahead=barmerge.lookahead_off)
+float mtf2_close = request.security(syminfo.tickerid, mtf_tf_2, close,                      lookahead=barmerge.lookahead_off)
+float mtf2_ema   = request.security(syminfo.tickerid, mtf_tf_2, ta.ema(close, mtf_ema_len), lookahead=barmerge.lookahead_off)
+
+bool mtf1_bullish = mtf1_close > mtf1_ema
+bool mtf2_bullish = mtf2_close > mtf2_ema
+
+int mtf_stars = 0
+if ml_bullish_dir
+    mtf_stars := mtf1_bullish and mtf2_bullish ? 5 : mtf1_bullish or mtf2_bullish ? 3 : 1
+else
+    mtf_stars := not mtf1_bullish and not mtf2_bullish ? 5 : not mtf1_bullish or not mtf2_bullish ? 3 : 1
+
+bool mtf_ok = not use_mtf_filter or (ml_bullish_dir ? (mtf1_bullish or mtf2_bullish) : (not mtf1_bullish or not mtf2_bullish))
+
+// ==========================================
+// LAYER 10: INSTITUTIONAL VOLUME
+// ==========================================
+float candle_range     = high - low
+float candle_body      = math.abs(close - open)
+float body_pct         = candle_range > 0 ? (candle_body / candle_range) * 100 : 0
+bool  big_volume       = volume >= vol_ma * inst_vol_mult
+bool  big_body         = body_pct >= inst_body_pct
+bool  inst_bar_bullish = big_volume and big_body and close > open
+bool  inst_bar_bearish = big_volume and big_body and close < open
+
+bool recent_inst_bull = false
+bool recent_inst_bear = false
+for i = 0 to 4
+    if inst_bar_bullish[i]
+        recent_inst_bull := true
+    if inst_bar_bearish[i]
+        recent_inst_bear := true
+
+int inst_stars = 0
+if ml_bullish_dir
+    inst_stars := inst_bar_bullish ? 5 : recent_inst_bull ? 4 : big_volume and close > open ? 3 : 2
+else
+    inst_stars := inst_bar_bearish ? 5 : recent_inst_bear ? 4 : big_volume and close < open ? 3 : 2
+
+bool inst_ok = not use_inst_filter or inst_stars >= 2
+
+// ==========================================
+// LAYER 11: SECTOR ALIGNMENT
+// ==========================================
+float sec_close = request.security(sector_sym, "D", close, lookahead=barmerge.lookahead_off)
+float sec_ema   = ta.ema(sec_close, sector_ema_len)
+bool sector_bullish = sec_close > sec_ema
+bool sector_bearish = sec_close < sec_ema
+
+int sector_stars = use_sector ? (ml_bullish_dir ? (sector_bullish ? 5 : 1) : (sector_bearish ? 5 : 1)) : 3
+bool sector_ok = not use_sector or (ml_bullish_dir ? sector_bullish : sector_bearish)
+
+// ==========================================
+// LAYER 12: MARKET REGIME FILTER (NEW)
+// Choppiness Index: 100 * log10( sum(TrueRange, n) / (highest(high,n)-lowest(low,n)) ) / log10(n)
+// High value (>~60) = price covered a lot of ground but net range barely moved = CHOP.
+// Low value (<~40)  = price is moving directionally = TREND.
+// This is a HARD gate — independent of how many trend layers agree, because in
+// chop, trend layers agree with each other on noise, not on a real move.
+// ==========================================
+float chop_sum_tr  = math.sum(ta.tr(true), regime_len)
+float chop_range    = ta.highest(high, regime_len) - ta.lowest(low, regime_len)
+float choppiness    = chop_range > 0 ? 100 * math.log10(chop_sum_tr / chop_range) / math.log10(regime_len) : 50.0
+bool  market_choppy = choppiness >= chop_threshold
+bool  adx_rising    = adx_value > adx_value[3]
+
+bool regime_ok = not use_regime_filter or (not market_choppy and (not require_adx_rising or adx_rising))
+
+// Dead-code fix: these two now ACTUALLY gate trades (see disqualified below)
+bool adx_filter_ok = not use_adx_filter or adx_value >= adx_threshold
+bool vol_filter_ok = not use_vol_filter or rvol_tod_ratio >= vol_multiplier
+
+// ==========================================
+// STAR RATINGS
+// ==========================================
+int ml_stars = 0
+float ml_abs = math.abs(ml_score)
+ml_stars := ml_abs >= 7.0 ? 5 : ml_abs >= 5.5 ? 4 : ml_abs >= 4.0 ? 3 : ml_abs >= 2.5 ? 2 : ml_abs >= 1.0 ? 1 : 0
+
+int adx_stars = 0
+adx_stars := adx_value >= 45 ? 5 : adx_value >= 35 ? 4 : adx_value >= 25 ? 3 : adx_value >= 18 ? 2 : adx_value >= 10 ? 1 : 0
+
+int vol_stars = 0
+vol_stars := rvol_tod_ratio >= 3.0 ? 5 : rvol_tod_ratio >= 2.2 ? 4 : rvol_tod_ratio >= 1.5 ? 3 : rvol_tod_ratio >= 1.0 ? 2 : rvol_tod_ratio >= 0.7 ? 1 : 0
+
+int rsi_stars = 0
+if ml_bullish_dir
+    rsi_stars := raw_rsi <= 25 ? 5 : raw_rsi <= 35 ? 4 : raw_rsi <= 45 ? 3 : raw_rsi <= 55 ? 2 : raw_rsi <= 65 ? 1 : 0
+else
+    rsi_stars := raw_rsi >= 75 ? 5 : raw_rsi >= 65 ? 4 : raw_rsi >= 55 ? 3 : raw_rsi >= 45 ? 2 : raw_rsi >= 35 ? 1 : 0
+
+float band_range    = nw_upper - nw_lower
+float nw_buy_depth  = band_range > 0 ? (nw_lower - close) / band_range * 100 : 0
+float nw_sell_depth = band_range > 0 ? (close - nw_upper) / band_range * 100 : 0
+float nw_depth      = ml_bullish_dir ? nw_buy_depth : nw_sell_depth
+int   nw_stars      = nw_depth >= 15 ? 5 : nw_depth >= 8 ? 4 : nw_depth >= 3 ? 3 : nw_depth >= 0 ? 2 : 1
+
+// ==========================================
+// COMPOSITE SCORE (100 pts) — unchanged weighting; regime is a gate, not a score
+// ==========================================
+float weighted_total =
+     (ml_stars      / 5.0 * 15.0) +
+     (struct_stars  / 5.0 * 13.0) +
+     (adx_stars     / 5.0 *  8.0) +
+     (vol_stars     / 5.0 *  7.0) +
+     (hull_stars    / 5.0 *  6.0) +
+     (rsi_stars     / 5.0 *  5.0) +
+     (nw_stars      / 5.0 *  5.0) +
+     (rs_stars      / 5.0 *  9.0) +
+     (st_stars      / 5.0 *  9.0) +
+     (vwap_stars    / 5.0 *  5.0) +
+     (mtf_stars     / 5.0 *  9.0) +
+     (inst_stars    / 5.0 *  4.0) +
+     (sector_stars  / 5.0 *  5.0)
+
+float overall_pct = weighted_total
+
+// ==========================================
+// TIER 1: HARD DISQUALIFIERS
+// ==========================================
+float elapsed_pct       = barstate.isrealtime ? math.max(0.05, math.min(1.0, float(timenow - time) / float(time_close - time))) : 1.0
+bool dead_volume        = rvol_tod_ratio < (0.4 * elapsed_pct)
+bool no_trend           = adx_value < 13  // absolute floor safety net only; adx_filter_ok below is the real gate now
+bool structure_conflict = ml_bullish_dir ? (bearishCHoCH and structTrend == -1) : (bullishCHoCH and structTrend == 1)
+bool sector_conflict    = not sector_ok
+bool disqualified       = dead_volume or no_trend or extended_price or structure_conflict or sector_conflict or not adx_filter_ok or not vol_filter_ok or not regime_ok
+
+string disq_reason = dead_volume ? "Illiquid" :
+     no_trend ? "No Trend" :
+     not adx_filter_ok ? "ADX Below Threshold" :
+     not vol_filter_ok ? "Volume Filter" :
+     market_choppy ? "Choppy/Sideways" :
+     (use_regime_filter and require_adx_rising and not adx_rising) ? "ADX Not Rising" :
+     extended_price ? "Price Acceleration" :
+     structure_conflict ? "Structure Conflict" :
+     sector_conflict ? "Sector Weakness" : "OK"
+
+// ==========================================
+// CONFLUENCE BONUS
+// ==========================================
+int core_agreement = 0
+core_agreement += ml_stars     >= 3 ? 1 : 0
+core_agreement += struct_stars >= 3 ? 1 : 0
+core_agreement += st_stars     >= 3 ? 1 : 0
+
+float confluence_bonus = core_agreement == 3 ? 10.0 : core_agreement == 2 ? 5.0 : 0.0
+float final_score      = math.min(overall_pct + confluence_bonus, 100.0)
+int   overall_stars    = final_score >= 85 ? 5 : final_score >= 68 ? 4 : final_score >= 50 ? 3 : final_score >= 32 ? 2 : 1
+
+// ==========================================
+// HELPERS
+// ==========================================
+stars_str(n) =>
+    n == 5 ? "★★★★★" : n == 4 ? "★★★★☆" : n == 3 ? "★★★☆☆" : n == 2 ? "★★☆☆☆" : n == 1 ? "★☆☆☆☆" : "☆☆☆☆☆"
+
+star_color(n) =>
+    n >= 5 ? color.new(#00e676, 0) : n >= 4 ? color.new(#66bb6a, 0) : n == 3 ? color.yellow : n == 2 ? color.new(#ff9800, 0) : color.new(#ff0055, 0)
+
+// ==========================================
+// VERDICT
+// ==========================================
+string verdict_txt = ""
+color  verdict_col = color.gray
+string action_txt  = ""
+
+if disqualified
+    verdict_txt := "REJECTED"
+    verdict_col := color.new(color.gray, 30)
+    action_txt  := disq_reason
+else if ml_bullish_dir
+    if final_score >= 78
+        verdict_txt := "STRONG BUY"
+        verdict_col := color.new(#00e676, 0)
+        action_txt  := "Full Size"
+    else if final_score >= 62
+        verdict_txt := "BUY"
+        verdict_col := color.new(#66bb6a, 0)
+        action_txt  := "75% Size"
+    else if final_score >= 48
+        verdict_txt := "WEAK BUY"
+        verdict_col := color.yellow
+        action_txt  := "50% / Watch"
+    else
+        verdict_txt := "SKIP"
+        verdict_col := color.gray
+        action_txt  := "Below Threshold"
+else
+    if final_score >= 78
+        verdict_txt := "STRONG SELL"
+        verdict_col := color.new(#ff0055, 0)
+        action_txt  := "Full Size"
+    else if final_score >= 62
+        verdict_txt := "SELL"
+        verdict_col := color.new(#ef5350, 0)
+        action_txt  := "75% Size"
+    else if final_score >= 48
+        verdict_txt := "WEAK SELL"
+        verdict_col := color.yellow
+        action_txt  := "50% / Watch"
+    else
+        verdict_txt := "SKIP"
+        verdict_col := color.gray
+        action_txt  := "Below Threshold"
+
+// ==========================================
+// SIGNAL LOGIC
+// ==========================================
+bool buy_signal = not disqualified and
+                  rs_ok and st_ok and mtf_ok and inst_ok and
+                  candle_ok_buy and hull_ok_bull and
+                  (ml_score >= ml_threshold) and
+                  (not use_ema or close > ema_filter) and
+                  close <= nw_center and
+                  final_score >= 45
+
+bool sell_signal = not disqualified and
+                   rs_ok and st_ok and mtf_ok and inst_ok and
+                   candle_ok_sell and hull_ok_bear and
+                   (ml_score <= -ml_threshold) and
+                   (not use_ema or close < ema_filter) and
+                   close >= nw_center and
+                   final_score >= 45
+
+bool confirmed_buy  = buy_signal  and barstate.isconfirmed
+bool confirmed_sell = sell_signal and barstate.isconfirmed
+
+// ==========================================
+// CHART PLOTS
+// ==========================================
+plot(nw_upper,  "NW Upper",    color=color.new(#ff0055, 30), linewidth=1)
+plot(nw_lower,  "NW Lower",    color=color.new(#00e676, 30), linewidth=1)
+plot(nw_center, "NW Center",   color=color.new(color.gray, 60), linewidth=1)
+plot(hull_val,  "Hull",        color=hull_green ? color.new(#00e676, 20) : color.new(#ff0055, 20), linewidth=2)
+plot(use_ema ? ema_filter : na,"200 EMA", color=color.new(color.yellow, 40), linewidth=1)
+plot(st_line,   "Supertrend",  color=st_bullish ? color.new(#00e676, 40) : color.new(#ff0055, 40), linewidth=1)
+plot(rolling_vwap, "VWAP",     color=color.new(#2962ff, 50), linewidth=1)
+
+// Grace period background — green=BOS grace, blue=CHoCH grace
+bgcolor(in_bos_grace   ? color.new(#00e676, 95) : na, title="BOS Grace Zone")
+bgcolor(in_choch_grace and not in_bos_grace ? color.new(#2962ff, 95) : na, title="CHoCH Grace Zone")
+// NEW: red wash whenever the regime filter is actively blocking trades
+bgcolor(use_regime_filter and market_choppy ? color.new(#ff0055, 92) : na, title="Choppy Regime Zone")
+
+// ==========================================
+// STRUCTURE LABELS
+// ==========================================
+plotshape(show_struct_labels and isHH, title="HH", style=shape.triangleup,   location=location.abovebar, color=color.new(#00e676,0), text="HH", textcolor=color.white, size=size.tiny, offset=-struct_len)
+plotshape(show_struct_labels and isLH, title="LH", style=shape.triangledown, location=location.abovebar, color=color.new(#ff9800,0), text="LH", textcolor=color.white, size=size.tiny, offset=-struct_len)
+plotshape(show_struct_labels and isHL, title="HL", style=shape.triangleup,   location=location.belowbar, color=color.new(#00e676,0), text="HL", textcolor=color.white, size=size.tiny, offset=-struct_len)
+plotshape(show_struct_labels and isLL, title="LL", style=shape.triangledown, location=location.belowbar, color=color.new(#ff0055,0), text="LL", textcolor=color.white, size=size.tiny, offset=-struct_len)
+
+if show_bos_choch and bullishBOS
+    label.new(bar_index, low,  "BOS",   style=label.style_label_up,   color=color.new(#00e676,0), textcolor=color.white, size=size.small)
+if show_bos_choch and bullishCHoCH
+    label.new(bar_index, low,  "CHoCH", style=label.style_label_up,   color=color.new(#2962ff,0), textcolor=color.white, size=size.small)
+if show_bos_choch and bearishBOS
+    label.new(bar_index, high, "BOS",   style=label.style_label_down, color=color.new(#ff0055,0), textcolor=color.white, size=size.small)
+if show_bos_choch and bearishCHoCH
+    label.new(bar_index, high, "CHoCH", style=label.style_label_down, color=color.new(#2962ff,0), textcolor=color.white, size=size.small)
+
+// ==========================================
+// SIGNAL SHAPES
+// ==========================================
+plotshape(confirmed_buy  and final_score >= 78, title="STRONG BUY",  style=shape.labelup,   location=location.belowbar, color=color.new(#00e676,0), text="★ BUY",  textcolor=color.white, size=size.normal)
+plotshape(confirmed_buy  and final_score >= 62 and final_score < 78, title="BUY", style=shape.labelup, location=location.belowbar, color=color.new(#66bb6a,0), text="BUY", textcolor=color.white, size=size.small)
+plotshape(confirmed_sell and final_score >= 78, title="STRONG SELL", style=shape.labeldown, location=location.abovebar, color=color.new(#ff0055,0), text="★ SELL", textcolor=color.white, size=size.normal)
+plotshape(confirmed_sell and final_score >= 62 and final_score < 78, title="SELL", style=shape.labeldown, location=location.abovebar, color=color.new(#ef5350,0), text="SELL", textcolor=color.white, size=size.small)
+
+// ==========================================
+// RISK-REWARD BOX
+// ==========================================
+var float last_entry = na
+var float last_sl    = na
+var float last_tp1   = na
+var float last_tp2   = na
+var int   last_dir   = na
+var int   last_index = na
+
+if confirmed_buy
+    last_entry := close
+    last_sl    := close - sl_long_dist
+    last_tp1   := close + sl_long_dist * rr_ratio_1
+    last_tp2   := close + sl_long_dist * rr_ratio_2
+    last_dir   := 1
+    last_index := bar_index
+
+if confirmed_sell
+    last_entry := close
+    last_sl    := close + sl_short_dist
+    last_tp1   := close - sl_short_dist * rr_ratio_1
+    last_tp2   := close - sl_short_dist * rr_ratio_2
+    last_dir   := -1
+    last_index := bar_index
+
+var box tp2_box = na
+var box tp1_box = na
+var box sl_box  = na
+
+if barstate.islast and show_rr_box and not na(last_index)
+    box.delete(tp2_box)
+    box.delete(tp1_box)
+    box.delete(sl_box)
+    int box_end = math.min(last_index + 12, bar_index)
+    if last_dir == 1
+        tp2_box := box.new(last_index, last_tp2,  box_end, last_entry, border_color=color.new(#00e676,0), bgcolor=color.new(#00e676,85), text="TP2 " + str.tostring(last_tp2, "0.00"))
+        tp1_box := box.new(last_index, last_entry, box_end, last_tp1,  border_color=color.new(#66bb6a,0), bgcolor=color.new(#66bb6a,85), text="TP1 " + str.tostring(last_tp1, "0.00"))
+        sl_box  := box.new(last_index, last_entry, box_end, last_sl,   border_color=color.new(#ff0055,0), bgcolor=color.new(#ff0055,85), text="SL "  + str.tostring(last_sl,  "0.00"))
+    else if last_dir == -1
+        tp2_box := box.new(last_index, last_entry, box_end, last_tp2,  border_color=color.new(#ff0055,0), bgcolor=color.new(#ff0055,85), text="TP2 " + str.tostring(last_tp2, "0.00"))
+        tp1_box := box.new(last_index, last_tp1,  box_end, last_entry, border_color=color.new(#66bb6a,0), bgcolor=color.new(#66bb6a,85), text="TP1 " + str.tostring(last_tp1, "0.00"))
+        sl_box  := box.new(last_index, last_sl,   box_end, last_entry, border_color=color.new(#ff0055,0), bgcolor=color.new(#ff0055,85), text="SL "  + str.tostring(last_sl,  "0.00"))
+
+// ==========================================
+// MASTER DASHBOARD (29 rows — added Regime row)
+// ==========================================
+var table panel = table.new(position.top_right, 3, 29,
+     bgcolor=color.new(color.black, 35),
+     border_width=1, border_color=color.new(color.gray, 60))
+
+if barstate.islast
+    table.cell(panel, 0, 0, "FACTOR",     text_color=color.silver, text_size=size.small, bgcolor=color.new(#1a1a2e,0))
+    table.cell(panel, 1, 0, "RATING",     text_color=color.silver, text_size=size.small, bgcolor=color.new(#1a1a2e,0))
+    table.cell(panel, 2, 0, "VALUE",      text_color=color.silver, text_size=size.small, bgcolor=color.new(#1a1a2e,0))
+
+    table.cell(panel, 0, 1, "ML Signal",  text_color=color.white, text_size=size.small)
+    table.cell(panel, 1, 1, stars_str(ml_stars), text_color=star_color(ml_stars), text_size=size.small)
+    table.cell(panel, 2, 1, str.tostring(ml_score,"0.0"), text_color=ml_score>=0?color.new(#00e676,0):color.new(#ff0055,0), text_size=size.small)
+
+    table.cell(panel, 0, 2, "Structure",  text_color=color.white, text_size=size.small)
+    table.cell(panel, 1, 2, stars_str(struct_stars), text_color=star_color(struct_stars), text_size=size.small)
+    table.cell(panel, 2, 2, structTrend==1?"Bullish":structTrend==-1?"Bearish":"Undefined", text_color=star_color(struct_stars), text_size=size.small)
+
+    table.cell(panel, 0, 3, "ADX Trend",  text_color=color.white, text_size=size.small)
+    table.cell(panel, 1, 3, stars_str(adx_stars), text_color=star_color(adx_stars), text_size=size.small)
+    table.cell(panel, 2, 3, str.tostring(adx_value,"0.0"), text_color=star_color(adx_stars), text_size=size.small)
+
+    table.cell(panel, 0, 4, "Volume (ToD)",text_color=color.white, text_size=size.small)
+    table.cell(panel, 1, 4, stars_str(vol_stars), text_color=star_color(vol_stars), text_size=size.small)
+    table.cell(panel, 2, 4, str.tostring(rvol_tod_ratio,"0.00")+"x (flat "+str.tostring(rvol_ratio,"0.00")+"x)", text_color=star_color(vol_stars), text_size=size.small)
+
+    table.cell(panel, 0, 5, "Hull Trend", text_color=color.white, text_size=size.small)
+    table.cell(panel, 1, 5, stars_str(hull_stars), text_color=star_color(hull_stars), text_size=size.small)
+    table.cell(panel, 2, 5, hull_green?"▲ UP("+str.tostring(hull_streak)+"b)":hull_red?"▼ DN("+str.tostring(hull_streak)+"b)":"–", text_color=hull_green?color.new(#00e676,0):color.new(#ff0055,0), text_size=size.small)
+
+    table.cell(panel, 0, 6, "RSI Zone",   text_color=color.white, text_size=size.small)
+    table.cell(panel, 1, 6, stars_str(rsi_stars), text_color=star_color(rsi_stars), text_size=size.small)
+    table.cell(panel, 2, 6, str.tostring(raw_rsi,"0.0"), text_color=raw_rsi<=35?color.new(#00e676,0):raw_rsi>=65?color.new(#ff0055,0):color.yellow, text_size=size.small)
+
+    table.cell(panel, 0, 7, "NW Band",    text_color=color.white, text_size=size.small)
+    table.cell(panel, 1, 7, stars_str(nw_stars), text_color=star_color(nw_stars), text_size=size.small)
+    table.cell(panel, 2, 7, close<=nw_lower?"BUY Zone":close>=nw_upper?"SELL Zone":"Mid Band", text_color=close<=nw_lower?color.new(#00e676,0):close>=nw_upper?color.new(#ff0055,0):color.yellow, text_size=size.small)
+
+    table.cell(panel, 0, 8, "Rel Strength",text_color=color.white, text_size=size.small)
+    table.cell(panel, 1, 8, stars_str(rs_stars), text_color=star_color(rs_stars), text_size=size.small)
+    table.cell(panel, 2, 8, str.tostring(rs_diff,"0.00")+"%", text_color=rs_diff>=0?color.new(#00e676,0):color.new(#ff0055,0), text_size=size.small)
+
+    table.cell(panel, 0, 9, "Supertrend", text_color=color.white, text_size=size.small)
+    table.cell(panel, 1, 9, stars_str(st_stars), text_color=star_color(st_stars), text_size=size.small)
+    table.cell(panel, 2, 9, st_bullish?"▲ UP":"▼ DOWN", text_color=st_bullish?color.new(#00e676,0):color.new(#ff0055,0), text_size=size.small)
+
+    table.cell(panel, 0, 10, "VWAP Dev",  text_color=color.white, text_size=size.small)
+    table.cell(panel, 1, 10, stars_str(vwap_stars), text_color=star_color(vwap_stars), text_size=size.small)
+    string grace_tag = in_bos_grace?"[BOS]":in_choch_grace?"[CHoCH]":""
+    table.cell(panel, 2, 10, str.tostring(vwap_dev_pct,"0.0")+"% "+grace_tag, text_color=star_color(vwap_stars), text_size=size.small)
+
+    table.cell(panel, 0, 11, "MTF Trend", text_color=color.white, text_size=size.small)
+    table.cell(panel, 1, 11, stars_str(mtf_stars), text_color=star_color(mtf_stars), text_size=size.small)
+    string mtf_txt = (mtf1_bullish?"W↑":"W↓")+" "+(mtf2_bullish?"M↑":"M↓")
+    table.cell(panel, 2, 11, mtf_txt, text_color=star_color(mtf_stars), text_size=size.small)
+
+    table.cell(panel, 0, 12, "Inst. Vol", text_color=color.white, text_size=size.small)
+    table.cell(panel, 1, 12, stars_str(inst_stars), text_color=star_color(inst_stars), text_size=size.small)
+    table.cell(panel, 2, 12, big_volume and big_body?"Detected":"Normal", text_color=star_color(inst_stars), text_size=size.small)
+
+    table.cell(panel, 0, 13, "Sector",    text_color=color.white, text_size=size.small)
+    table.cell(panel, 1, 13, use_sector?stars_str(sector_stars):"─ OFF ─", text_color=use_sector?star_color(sector_stars):color.gray, text_size=size.small)
+    table.cell(panel, 2, 13, use_sector?(sector_bullish?"▲ Uptrend":"▼ Downtrend"):"Disabled", text_color=use_sector?(sector_bullish?color.new(#00e676,0):color.new(#ff0055,0)):color.gray, text_size=size.small)
+
+    // Candle Quality
+    color cq_bg = (candle_bullish and good_close_for_buy) ? color.new(#00e676,25) : strong_red_bar ? color.new(#ff0055,25) : color.new(#ff9800,25)
+    table.cell(panel, 0, 14, "Candle",    text_color=color.white, text_size=size.small, bgcolor=cq_bg)
+    table.cell(panel, 1, 14, stars_str(candle_stars), text_color=star_color(candle_stars), text_size=size.small, bgcolor=cq_bg)
+    table.cell(panel, 2, 14, (candle_bullish?"▲ Bull":"▼ Bear")+" "+str.tostring(math.round(close_position*100))+"% pos", text_color=candle_bullish?color.new(#00e676,0):color.new(#ff0055,0), text_size=size.small, bgcolor=cq_bg)
+
+    // Parabolic Guard
+    color ext_bg = extended_price?color.new(#ff0055,20):in_breakout_grace?color.new(#2962ff,20):color.new(#00e676,20)
+    string ext_state = extended_price?"ACCEL BLOCK":in_bos_grace?"BOS GRACE("+str.tostring(bars_since_bos)+"b)":in_choch_grace?"CHoCH GRC("+str.tostring(bars_since_choch)+"b)":in_signal_grace?"SIG GRACE("+str.tostring(bars_since_raw_signal)+"b)":"NORMAL"
+    string ext_val   = str.tostring(math.round(recent_move/atr_val*10)/10.0,"0.0")+"x ATR / "+str.tostring(parabolic_bars)+"b"
+    table.cell(panel, 0, 15, "Accel Guard",text_color=color.white, text_size=size.small, bgcolor=ext_bg)
+    table.cell(panel, 1, 15, ext_state, text_color=color.white, text_size=size.small, bgcolor=ext_bg)
+    table.cell(panel, 2, 15, ext_val, text_color=color.white, text_size=size.small, bgcolor=ext_bg)
+
+    // NEW: Market Regime row
+    color regime_bg = not use_regime_filter ? color.new(color.gray,30) : market_choppy ? color.new(#ff0055,20) : (require_adx_rising and not adx_rising) ? color.new(#ff9800,20) : color.new(#00e676,20)
+    string regime_state = not use_regime_filter ? "OFF" : market_choppy ? "CHOPPY" : (require_adx_rising and not adx_rising) ? "FLAT ADX" : "TRENDING"
+    table.cell(panel, 0, 16, "Regime",    text_color=color.white, text_size=size.small, bgcolor=regime_bg)
+    table.cell(panel, 1, 16, regime_state, text_color=color.white, text_size=size.small, bgcolor=regime_bg)
+    table.cell(panel, 2, 16, "Chop:"+str.tostring(choppiness,"0.0")+" ADX:"+(adx_rising?"↑":"↓"), text_color=color.white, text_size=size.small, bgcolor=regime_bg)
+
+    table.cell(panel, 0, 17, "───────────", text_color=color.new(color.gray,50), text_size=size.tiny)
+    table.cell(panel, 1, 17, "───────────", text_color=color.new(color.gray,50), text_size=size.tiny)
+    table.cell(panel, 2, 17, "───────────", text_color=color.new(color.gray,50), text_size=size.tiny)
+
+    table.cell(panel, 0, 18, "Core Confl",text_color=color.white, text_size=size.small)
+    table.cell(panel, 1, 18, str.tostring(core_agreement)+"/3", text_color=core_agreement==3?color.new(#00e676,0):core_agreement==2?color.yellow:color.new(#ff0055,0), text_size=size.small)
+    table.cell(panel, 2, 18, "+"+str.tostring(confluence_bonus,"0")+" pts", text_color=color.silver, text_size=size.small)
+
+    color gate_col = disqualified?color.new(#ff0055,20):color.new(#00e676,20)
+    table.cell(panel, 0, 19, "Gate Check",text_color=color.white, text_size=size.tiny, bgcolor=gate_col)
+    table.cell(panel, 1, 19, disqualified?"BLOCKED":"PASSED", text_color=color.white, text_size=size.tiny, bgcolor=gate_col)
+    table.cell(panel, 2, 19, disq_reason, text_color=color.white, text_size=size.tiny, bgcolor=gate_col)
+
+    table.cell(panel, 0, 20, "───────────", text_color=color.new(color.gray,50), text_size=size.tiny)
+    table.cell(panel, 1, 20, "───────────", text_color=color.new(color.gray,50), text_size=size.tiny)
+    table.cell(panel, 2, 20, "───────────", text_color=color.new(color.gray,50), text_size=size.tiny)
+
+    table.cell(panel, 0, 21, "OVERALL",   text_color=color.white, text_size=size.normal, bgcolor=color.new(#0d0d1a,0))
+    table.cell(panel, 1, 21, stars_str(overall_stars), text_color=star_color(overall_stars), text_size=size.normal, bgcolor=color.new(#0d0d1a,0))
+    table.cell(panel, 2, 21, str.tostring(math.round(final_score))+"%", text_color=star_color(overall_stars), text_size=size.normal, bgcolor=color.new(#0d0d1a,0))
+
+    table.cell(panel, 0, 22, "VERDICT",   text_color=color.white, text_size=size.normal, bgcolor=verdict_col)
+    table.cell(panel, 1, 22, verdict_txt, text_color=color.white, text_size=size.normal, bgcolor=verdict_col)
+    table.cell(panel, 2, 22, action_txt,  text_color=color.white, text_size=size.normal, bgcolor=verdict_col)
+
+    // Signal Ready summary
+    bool sig_ready_buy  = ml_bullish_dir     and candle_ok_buy  and hull_ok_bull and not disqualified
+    bool sig_ready_sell = not ml_bullish_dir and candle_ok_sell and hull_ok_bear and not disqualified
+    color sr_col = sig_ready_buy?color.new(#00e676,0):sig_ready_sell?color.new(#ff0055,0):color.new(#ff9800,0)
+    table.cell(panel, 0, 23, "Signal Ready",text_color=color.white, text_size=size.tiny, bgcolor=sr_col)
+    table.cell(panel, 1, 23, sig_ready_buy?"★ BUY READY":sig_ready_sell?"★ SELL READY":"NOT READY", text_color=color.white, text_size=size.tiny, bgcolor=sr_col)
+    table.cell(panel, 2, 23, "Hull:"+str.tostring(hull_streak)+"b Pos:"+str.tostring(math.round(close_position*100))+"%", text_color=color.white, text_size=size.tiny, bgcolor=sr_col)
+
+    table.cell(panel, 0, 24, "───────────", text_color=color.new(color.gray,50), text_size=size.tiny)
+    table.cell(panel, 1, 24, "───────────", text_color=color.new(color.gray,50), text_size=size.tiny)
+    table.cell(panel, 2, 24, "───────────", text_color=color.new(color.gray,50), text_size=size.tiny)
+
+    float dash_sl  = ml_bullish_dir ? close-sl_long_dist  : close+sl_short_dist
+    float dash_tp1 = ml_bullish_dir ? close+sl_long_dist*rr_ratio_1  : close-sl_short_dist*rr_ratio_1
+    float dash_tp2 = ml_bullish_dir ? close+sl_long_dist*rr_ratio_2  : close-sl_short_dist*rr_ratio_2
+
+    table.cell(panel, 0, 25, "ENTRY (CMP)", text_color=color.white, text_size=size.small, bgcolor=color.new(#1a1a2e,0))
+    table.cell(panel, 1, 25, "Current Price", text_color=color.gray, text_size=size.small, bgcolor=color.new(#1a1a2e,0))
+    table.cell(panel, 2, 25, str.tostring(close,"#.##"), text_color=color.white, text_size=size.small, bgcolor=color.new(#1a1a2e,0))
+
+    table.cell(panel, 0, 26, "STOP LOSS",  text_color=color.white, text_size=size.small, bgcolor=color.new(#1a1a2e,0))
+    table.cell(panel, 1, 26, str.tostring(atr_mult_sl)+"x ATR", text_color=color.gray, text_size=size.small, bgcolor=color.new(#1a1a2e,0))
+    table.cell(panel, 2, 26, str.tostring(dash_sl,"#.##"), text_color=color.new(#ff0055,0), text_size=size.small, bgcolor=color.new(#1a1a2e,0))
+
+    table.cell(panel, 0, 27, "TARGET 1",   text_color=color.white, text_size=size.small, bgcolor=color.new(#1a1a2e,0))
+    table.cell(panel, 1, 27, "1:"+str.tostring(rr_ratio_1)+" RR", text_color=color.gray, text_size=size.small, bgcolor=color.new(#1a1a2e,0))
+    table.cell(panel, 2, 27, str.tostring(dash_tp1,"#.##"), text_color=color.new(#66bb6a,0), text_size=size.small, bgcolor=color.new(#1a1a2e,0))
+
+    table.cell(panel, 0, 28, "TARGET 2",   text_color=color.white, text_size=size.small, bgcolor=color.new(#1a1a2e,0))
+    table.cell(panel, 1, 28, "1:"+str.tostring(rr_ratio_2)+" RR", text_color=color.gray, text_size=size.small, bgcolor=color.new(#1a1a2e,0))
+    table.cell(panel, 2, 28, str.tostring(dash_tp2,"#.##"), text_color=color.new(#00e676,0), text_size=size.small, bgcolor=color.new(#1a1a2e,0))
+
+// ==========================================
+// ALERTS
+// ==========================================
+alertcondition(confirmed_buy  and final_score >= 78, title="STRONG BUY",  message="★ STRONG BUY — Candle confirmed. Full size entry.")
+alertcondition(confirmed_buy  and final_score >= 62 and final_score < 78, title="BUY", message="BUY — Good confluence. 75% size.")
+alertcondition(confirmed_sell and final_score >= 78, title="STRONG SELL", message="★ STRONG SELL — Candle confirmed. Full size entry.")
+alertcondition(confirmed_sell and final_score >= 62 and final_score < 78, title="SELL", message="SELL — Good confluence. 75% size.")
+alertcondition(bullishBOS,   title="Bullish BOS",   message="Bullish Break of Structure detected.")
+alertcondition(bearishBOS,   title="Bearish BOS",   message="Bearish Break of Structure detected.")
+alertcondition(bullishCHoCH, title="Bullish CHoCH", message="Bullish CHoCH — possible reversal.")
+alertcondition(bearishCHoCH, title="Bearish CHoCH", message="Bearish CHoCH — possible reversal.")
+alertcondition(use_regime_filter and market_choppy, title="Regime Choppy", message="Market entered choppy/sideways regime — signals suspended.")

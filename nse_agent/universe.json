@@ -1,0 +1,528 @@
+{
+  "__comment__": "Edit freely. Each stock needs a sector; mark asm_gsm / t2t / circuit_locked true to block it. 'yahoo' is the free-data ticker. Kotak only lists NIFTY, BANKNIFTY, FINNIFTY and MIDCPNIFTY as indices, so India VIX and the other sector indices come from Yahoo ('kotak': false). Trading list: the 52 NIFTY 50 stocks (NIFTY 200 tested 2026-10-25 and rejected; full list kept in universe_nifty200.json). Sectors from from NSE (ind_nifty200list.csv); stocks below Rs 5 crore/day turnover are skipped automatically.",
+  "__indices__": {
+    "NIFTY": {
+      "token": "26000",
+      "yahoo": "^NSEI"
+    }
+  },
+  "__sectors__": {
+    "BANK": {
+      "token": "26009",
+      "search": "BANKNIFTY"
+    },
+    "FIN": {
+      "token": "26037",
+      "search": "FINNIFTY"
+    },
+    "IT": {
+      "search": "Nifty IT",
+      "kotak": false
+    },
+    "PHARMA": {
+      "search": "Nifty Pharma",
+      "kotak": false
+    },
+    "AUTO": {
+      "search": "Nifty Auto",
+      "kotak": false
+    },
+    "FMCG": {
+      "search": "Nifty FMCG",
+      "kotak": false
+    },
+    "METAL": {
+      "search": "Nifty Metal",
+      "kotak": false
+    },
+    "ENERGY": {
+      "search": "Nifty Energy",
+      "kotak": false
+    },
+    "INFRA": {
+      "search": "Nifty Infra",
+      "kotak": false
+    },
+    "CONSUMPTION": {
+      "search": "Nifty Consumption",
+      "kotak": false
+    },
+    "REALTY": {
+      "search": "Nifty Realty",
+      "kotak": false
+    },
+    "COMMODITIES": {
+      "search": "Nifty Commodities",
+      "kotak": false
+    }
+  },
+  "HDFCBANK": {
+    "sector": "BANK",
+    "industry": "Financial Services",
+    "yahoo": "HDFCBANK.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "ICICIBANK": {
+    "sector": "BANK",
+    "industry": "Financial Services",
+    "yahoo": "ICICIBANK.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "SBIN": {
+    "sector": "BANK",
+    "industry": "Financial Services",
+    "yahoo": "SBIN.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "KOTAKBANK": {
+    "sector": "BANK",
+    "industry": "Financial Services",
+    "yahoo": "KOTAKBANK.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "AXISBANK": {
+    "sector": "BANK",
+    "industry": "Financial Services",
+    "yahoo": "AXISBANK.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "INDUSINDBK": {
+    "sector": "BANK",
+    "industry": "Financial Services",
+    "yahoo": "INDUSINDBK.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "BAJFINANCE": {
+    "sector": "FIN",
+    "industry": "Financial Services",
+    "yahoo": "BAJFINANCE.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "BAJAJFINSV": {
+    "sector": "FIN",
+    "industry": "Financial Services",
+    "yahoo": "BAJAJFINSV.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "SHRIRAMFIN": {
+    "sector": "FIN",
+    "industry": "Financial Services",
+    "yahoo": "SHRIRAMFIN.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "HDFCLIFE": {
+    "sector": "FIN",
+    "industry": "Financial Services",
+    "yahoo": "HDFCLIFE.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "SBILIFE": {
+    "sector": "FIN",
+    "industry": "Financial Services",
+    "yahoo": "SBILIFE.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "JIOFIN": {
+    "sector": "FIN",
+    "industry": "Financial Services",
+    "yahoo": "JIOFIN.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "TCS": {
+    "sector": "IT",
+    "industry": "Information Technology",
+    "yahoo": "TCS.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "INFY": {
+    "sector": "IT",
+    "industry": "Information Technology",
+    "yahoo": "INFY.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "HCLTECH": {
+    "sector": "IT",
+    "industry": "Information Technology",
+    "yahoo": "HCLTECH.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "WIPRO": {
+    "sector": "IT",
+    "industry": "Information Technology",
+    "yahoo": "WIPRO.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "TECHM": {
+    "sector": "IT",
+    "industry": "Information Technology",
+    "yahoo": "TECHM.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "SUNPHARMA": {
+    "sector": "PHARMA",
+    "industry": "Healthcare",
+    "yahoo": "SUNPHARMA.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "CIPLA": {
+    "sector": "PHARMA",
+    "industry": "Healthcare",
+    "yahoo": "CIPLA.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "DRREDDY": {
+    "sector": "PHARMA",
+    "industry": "Healthcare",
+    "yahoo": "DRREDDY.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "APOLLOHOSP": {
+    "sector": "PHARMA",
+    "industry": "Healthcare",
+    "yahoo": "APOLLOHOSP.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "MARUTI": {
+    "sector": "AUTO",
+    "industry": "Automobile and Auto Components",
+    "yahoo": "MARUTI.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "M&M": {
+    "sector": "AUTO",
+    "industry": "Automobile and Auto Components",
+    "yahoo": "M&M.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "BAJAJ-AUTO": {
+    "sector": "AUTO",
+    "industry": "Automobile and Auto Components",
+    "yahoo": "BAJAJ-AUTO.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "EICHERMOT": {
+    "sector": "AUTO",
+    "industry": "Automobile and Auto Components",
+    "yahoo": "EICHERMOT.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "HEROMOTOCO": {
+    "sector": "AUTO",
+    "industry": "Automobile and Auto Components",
+    "yahoo": "HEROMOTOCO.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "TMPV": {
+    "sector": "AUTO",
+    "industry": "Automobile and Auto Components",
+    "yahoo": "TMPV.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "HINDUNILVR": {
+    "sector": "FMCG",
+    "industry": "Fast Moving Consumer Goods",
+    "yahoo": "HINDUNILVR.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "ITC": {
+    "sector": "FMCG",
+    "industry": "Fast Moving Consumer Goods",
+    "yahoo": "ITC.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "NESTLEIND": {
+    "sector": "FMCG",
+    "industry": "Fast Moving Consumer Goods",
+    "yahoo": "NESTLEIND.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "TATACONSUM": {
+    "sector": "FMCG",
+    "industry": "Fast Moving Consumer Goods",
+    "yahoo": "TATACONSUM.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "BRITANNIA": {
+    "sector": "FMCG",
+    "industry": "Fast Moving Consumer Goods",
+    "yahoo": "BRITANNIA.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "TATASTEEL": {
+    "sector": "METAL",
+    "industry": "Metals & Mining",
+    "yahoo": "TATASTEEL.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "JSWSTEEL": {
+    "sector": "METAL",
+    "industry": "Metals & Mining",
+    "yahoo": "JSWSTEEL.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "HINDALCO": {
+    "sector": "METAL",
+    "industry": "Metals & Mining",
+    "yahoo": "HINDALCO.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "ADANIENT": {
+    "sector": "METAL",
+    "industry": "Metals & Mining",
+    "yahoo": "ADANIENT.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "RELIANCE": {
+    "sector": "ENERGY",
+    "industry": "Oil Gas & Consumable Fuels",
+    "yahoo": "RELIANCE.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "ONGC": {
+    "sector": "ENERGY",
+    "industry": "Oil Gas & Consumable Fuels",
+    "yahoo": "ONGC.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "NTPC": {
+    "sector": "ENERGY",
+    "industry": "Power",
+    "yahoo": "NTPC.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "POWERGRID": {
+    "sector": "ENERGY",
+    "industry": "Power",
+    "yahoo": "POWERGRID.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "COALINDIA": {
+    "sector": "ENERGY",
+    "industry": "Oil Gas & Consumable Fuels",
+    "yahoo": "COALINDIA.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "LT": {
+    "sector": "INFRA",
+    "industry": "Construction",
+    "yahoo": "LT.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "ULTRACEMCO": {
+    "sector": "INFRA",
+    "industry": "Construction Materials",
+    "yahoo": "ULTRACEMCO.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "GRASIM": {
+    "sector": "INFRA",
+    "industry": "Construction Materials",
+    "yahoo": "GRASIM.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "ADANIPORTS": {
+    "sector": "INFRA",
+    "industry": "Services",
+    "yahoo": "ADANIPORTS.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "BHARTIARTL": {
+    "sector": "INFRA",
+    "industry": "Telecommunication",
+    "yahoo": "BHARTIARTL.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "BEL": {
+    "sector": "INFRA",
+    "industry": "Capital Goods",
+    "yahoo": "BEL.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "TITAN": {
+    "sector": "CONSUMPTION",
+    "industry": "Consumer Durables",
+    "yahoo": "TITAN.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "TRENT": {
+    "sector": "CONSUMPTION",
+    "industry": "Consumer Services",
+    "yahoo": "TRENT.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "ASIANPAINT": {
+    "sector": "CONSUMPTION",
+    "industry": "Consumer Durables",
+    "yahoo": "ASIANPAINT.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "ETERNAL": {
+    "sector": "CONSUMPTION",
+    "industry": "Consumer Services",
+    "yahoo": "ETERNAL.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  },
+  "INDIGO": {
+    "sector": "INFRA",
+    "industry": "Services",
+    "yahoo": "INDIGO.NS",
+    "intraday_eligible": true,
+    "asm_gsm": false,
+    "t2t": false,
+    "circuit_locked": false
+  }
+}
+

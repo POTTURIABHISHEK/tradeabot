@@ -1,0 +1,16 @@
+﻿__pycache__/
+*.pyc
+.pytest_cache/
+market_data/
+output/
+logs/
+*.sqlite3
+
+# Secret environment variables – NEVER commit these
+.env
+.env.*
+!.env.example
+secret_store/
+*.dat
+nginx/certs/
+nginx/certbot-webroot/

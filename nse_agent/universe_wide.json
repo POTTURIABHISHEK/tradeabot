@@ -1,0 +1,902 @@
+{
+ "BSE": {
+  "token": "19585",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "HINDCOPPER": {
+  "token": "17939",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "MCX": {
+  "token": "31181",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "VEDL": {
+  "token": "3063",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "IDEA": {
+  "token": "14366",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "DIXON": {
+  "token": "21690",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "ADANIPOWER": {
+  "token": "17388",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "HAL": {
+  "token": "2303",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "KALYANKJIL": {
+  "token": "2955",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "MTARTECH": {
+  "token": "2709",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "PAYTM": {
+  "token": "6705",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "HINDZINC": {
+  "token": "1424",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "BHEL": {
+  "token": "438",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "COFORGE": {
+  "token": "11543",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "CUPID": {
+  "token": "18520",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "NATIONALUM": {
+  "token": "6364",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "POWERINDIA": {
+  "token": "18457",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "ADANIGREEN": {
+  "token": "3563",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "SUZLON": {
+  "token": "12018",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "SAIL": {
+  "token": "2963",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "POLICYBZR": {
+  "token": "6656",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "APOLLO": {
+  "token": "1134",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "HSCL": {
+  "token": "14334",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "TVSMOTOR": {
+  "token": "8479",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "PERSISTENT": {
+  "token": "18365",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "CANBK": {
+  "token": "10794",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "DATAPATTNS": {
+  "token": "7358",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "ASHOKLEY": {
+  "token": "212",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "IFCI": {
+  "token": "1491",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "POLYCAB": {
+  "token": "9590",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "PFC": {
+  "token": "14299",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "GRSE": {
+  "token": "5475",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "TEJASNET": {
+  "token": "21131",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "MAZDOCK": {
+  "token": "509",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "DIVISLAB": {
+  "token": "10940",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "LAURUSLABS": {
+  "token": "19234",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "VBL": {
+  "token": "18921",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "CHENNPETRO": {
+  "token": "2049",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "CHOLAFIN": {
+  "token": "685",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "CGPOWER": {
+  "token": "760",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "CUMMINSIND": {
+  "token": "1901",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "BANKBARODA": {
+  "token": "4668",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "MUTHOOTFIN": {
+  "token": "23650",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "FEDERALBNK": {
+  "token": "1023",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "MAXHEALTH": {
+  "token": "22377",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "BPCL": {
+  "token": "526",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "SOLARINDS": {
+  "token": "13332",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "UNIONBANK": {
+  "token": "10753",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "INDUSTOWER": {
+  "token": "29135",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "PCJEWELLER": {
+  "token": "29124",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "HDFCAMC": {
+  "token": "4244",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "MOTHERSON": {
+  "token": "4204",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "RECLTD": {
+  "token": "15355",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "HINDPETRO": {
+  "token": "1406",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "DLF": {
+  "token": "14732",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "ANGELONE": {
+  "token": "324",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "AMBER": {
+  "token": "1185",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "CDSL": {
+  "token": "21174",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "MRPL": {
+  "token": "2283",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "IDFCFIRSTB": {
+  "token": "11184",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "OFSS": {
+  "token": "10738",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "WOCKPHARMA": {
+  "token": "7506",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "LICI": {
+  "token": "9480",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "AUBANK": {
+  "token": "21238",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "ABB": {
+  "token": "13",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "LODHA": {
+  "token": "3220",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "PNB": {
+  "token": "10666",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "BHARATFORG": {
+  "token": "422",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "YESBANK": {
+  "token": "11915",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "IOC": {
+  "token": "1624",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "LUPIN": {
+  "token": "10440",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "DMART": {
+  "token": "19913",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "TATAPOWER": {
+  "token": "3426",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "RVNL": {
+  "token": "9552",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "GMDCLTD": {
+  "token": "5204",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "ATGL": {
+  "token": "6066",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "BANDHANBNK": {
+  "token": "2263",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "NAUKRI": {
+  "token": "13751",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "BDL": {
+  "token": "2144",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "INDHOTEL": {
+  "token": "1512",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "WELCORP": {
+  "token": "11821",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "ZEEL": {
+  "token": "3812",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "COCHINSHIP": {
+  "token": "21508",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "OIL": {
+  "token": "17438",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "RBLBANK": {
+  "token": "18391",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "INDIANB": {
+  "token": "14309",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "NMDC": {
+  "token": "15332",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "KEI": {
+  "token": "13310",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "SYRMA": {
+  "token": "10793",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "SCI": {
+  "token": "3048",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "PARAS": {
+  "token": "5911",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "TORNTPHARM": {
+  "token": "3518",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "FORTIS": {
+  "token": "14592",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "NYKAA": {
+  "token": "6545",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "AUROPHARMA": {
+  "token": "275",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "ABCAPITAL": {
+  "token": "21614",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "GAIL": {
+  "token": "4717",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "APARINDS": {
+  "token": "11491",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "REDINGTON": {
+  "token": "14255",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "UPL": {
+  "token": "11287",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "IDBI": {
+  "token": "1476",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "GODFRYPHLP": {
+  "token": "1181",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "GODREJPROP": {
+  "token": "17875",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "ANANTRAJ": {
+  "token": "13620",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "JPPOWER": {
+  "token": "11763",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "TATAELXSI": {
+  "token": "3411",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "BIOCON": {
+  "token": "11373",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "JSWENERGY": {
+  "token": "17869",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "CARTRADE": {
+  "token": "5407",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "NAVINFLUOR": {
+  "token": "14672",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "TDPOWERSYS": {
+  "token": "25178",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "GODREJCP": {
+  "token": "10099",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "MANAPPURAM": {
+  "token": "19061",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "JINDALSTEL": {
+  "token": "6733",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "KPITTECH": {
+  "token": "9683",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "BANKINDIA": {
+  "token": "4745",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "MPHASIS": {
+  "token": "4503",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "PGEL": {
+  "token": "25358",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "RADICO": {
+  "token": "10990",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "MARICO": {
+  "token": "4067",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "MAHABANK": {
+  "token": "11377",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "GLENMARK": {
+  "token": "7406",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "NEWGEN": {
+  "token": "1164",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "ICICIGI": {
+  "token": "21770",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "SONACOMS": {
+  "token": "4684",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "IRFC": {
+  "token": "2029",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "DELHIVERY": {
+  "token": "9599",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "PATANJALI": {
+  "token": "17029",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "SIEMENS": {
+  "token": "3150",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "APLAPOLLO": {
+  "token": "25780",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "IIFL": {
+  "token": "11809",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "SRF": {
+  "token": "3273",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "MFSL": {
+  "token": "2142",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "BOSCHLTD": {
+  "token": "2181",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "JUBLFOOD": {
+  "token": "18096",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "NHPC": {
+  "token": "17400",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "VOLTAS": {
+  "token": "3718",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "ENGINERSIN": {
+  "token": "4907",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "RPOWER": {
+  "token": "15259",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "ZYDUSLIFE": {
+  "token": "7929",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "PIDILITIND": {
+  "token": "2664",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "GRAPHITE": {
+  "token": "592",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "HAVELLS": {
+  "token": "9819",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "M&MFIN": {
+  "token": "13285",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "AMBUJACEM": {
+  "token": "1270",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "GESHIP": {
+  "token": "13776",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "KIRLOSENG": {
+  "token": "20936",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "INOXWIND": {
+  "token": "7852",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "ASTRAL": {
+  "token": "14418",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ },
+ "PNBHOUSING": {
+  "token": "18908",
+  "exchange_segment": "nse_cm",
+  "sector": "",
+  "intraday_eligible": true
+ }
+}

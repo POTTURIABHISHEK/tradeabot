@@ -1,0 +1,143 @@
+# =============================================================================
+# Abhi-Trading NSE Paper Agent  –  docker-compose.yml  (AWS Production)
+# =============================================================================
+#
+# Services:
+#   abhi-trading  → Python web dashboard + background threads (port 8877)
+#   nginx         → HTTPS/HTTP reverse proxy (ports 80 / 443, public-facing)
+#
+# Quick start on EC2:
+#   cp .env.example .env && nano .env          # fill in secrets
+#   docker compose up -d --build
+#   docker compose logs -f
+# =============================================================================
+
+services:
+
+  # ── 1. The Trading Application ─────────────────────────────────────────────
+  abhi-trading:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: abhi-trading-app
+    restart: unless-stopped
+
+    # Bind ONLY to the loopback interface on the EC2 host.
+    # Nginx (below) proxies public traffic to this port.
+    # The raw port 8877 is NEVER exposed to the internet.
+    ports:
+      - "127.0.0.1:8877:8877"
+
+    # ── Secrets & Config ─────────────────────────────────────────────────────
+    # All values come from the .env file (never committed to git).
+    # On Linux/AWS the DPAPI key vault is unavailable; every secret MUST be
+    # set as an environment variable here.
+    environment:
+      - TZ=Asia/Kolkata
+      - PYTHONUNBUFFERED=1
+
+      # Dashboard login password (generate: openssl rand -hex 32)
+      - NSE_AGENT_AUTH_TOKEN=${NSE_AGENT_AUTH_TOKEN}
+
+      # Kotak Neo broker API key (replaces the Windows DPAPI key vault)
+      - NSE_KOTAK_CONSUMER_KEY=${NSE_KOTAK_CONSUMER_KEY:-}
+
+      # Daily report + watchdog email alerts
+      - GMAIL_APP_PASSWORD=${GMAIL_APP_PASSWORD:-}
+      - ABHI_MAIL_FROM=${ABHI_MAIL_FROM:-}
+      - ABHI_MAIL_TO=${ABHI_MAIL_TO:-}
+
+    # ── Persistent Volumes ───────────────────────────────────────────────────
+    # Host directories survive container rebuilds and EC2 reboots.
+    # Back these up to S3 (see the deployment guide).
+    volumes:
+      - ./output:/app/output
+      - ./market_data:/app/market_data
+      - ./secret_store:/app/secret_store
+      - ./logs:/app/logs
+
+    # ── Resource Limits ──────────────────────────────────────────────────────
+    # Sized for a t3.small (2 vCPU, 2 GB RAM).
+    # Raise memory to 3072M on t3.medium or larger.
+    deploy:
+      resources:
+        limits:
+          cpus: "1.8"
+          memory: 1400M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+
+    # ── Health Check ─────────────────────────────────────────────────────────
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8877/login"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+    # ── Log Rotation ─────────────────────────────────────────────────────────
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+    # ── Security Hardening ───────────────────────────────────────────────────
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # Read-only root filesystem — app can only write to mounted volumes.
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+      - /var/tmp:size=64m,mode=1777
+
+    # Nginx must be healthy before traffic is proxied to the app.
+    depends_on:
+      nginx:
+        condition: service_started
+
+
+  # ── 2. Nginx Reverse Proxy ─────────────────────────────────────────────────
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: abhi-nginx
+    restart: unless-stopped
+
+    # Public-facing ports — open these in the AWS Security Group.
+    # Port 80  → redirects to 443
+    # Port 443 → serves the dashboard over HTTPS
+    ports:
+      - "80:80"
+      - "443:443"
+
+    volumes:
+      # Nginx config (created by the deployment guide setup script)
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      # Let's Encrypt certificates (populated by certbot on first run)
+      - ./nginx/certs:/etc/nginx/certs:ro
+      # Certbot webroot challenge directory
+      - ./nginx/certbot-webroot:/var/www/certbot:ro
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+    healthcheck:
+      test: ["CMD", "nginx", "-t"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # Nginx needs NET_BIND_SERVICE to bind ports 80 and 443 (< 1024)
+    cap_add:
+      - NET_BIND_SERVICE

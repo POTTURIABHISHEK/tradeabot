@@ -1,0 +1,62 @@
+# .dockerignore — files NOT copied into the Docker image
+# Anything listed here is ignored by COPY instructions in the Dockerfile.
+# This keeps the image small and prevents secrets/data from being baked in.
+
+# Python cache (never needed in image)
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+*.egg-info/
+
+# Git history
+.git/
+.gitignore
+
+# Secrets and runtime data — these are mounted as volumes at runtime
+.env
+.env.*
+secret_store/
+output/
+logs/
+
+# Heavy market data — mounted as a volume
+market_data/
+
+# SQLite state files — mounted via volume
+*.sqlite3
+
+# Local scratch / analysis scripts (not part of the production image)
+_*.py
+analyze_*.py
+backtest_chop*.py
+calc_*.py
+merge_*.py
+optimize_*.py
+patch_*.py
+test_*.py
+view_*.py
+_check_*.py
+
+# Docker files themselves (no need to copy them inside the container)
+Dockerfile
+docker-compose.yml
+docker-compose*.yml
+.dockerignore
+
+# Large PDF/docs
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.zip
+
+# IDE files
+.vscode/
+.idea/
+*.code-workspace
+
+# Windows bat files
+*.bat
+*.ps1
