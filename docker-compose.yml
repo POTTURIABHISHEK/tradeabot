@@ -89,16 +89,9 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
-    # Read-only root filesystem — app can only write to mounted volumes.
-    read_only: true
     tmpfs:
       - /tmp:size=128m,mode=1777
       - /var/tmp:size=64m,mode=1777
-
-    # Nginx must be healthy before traffic is proxied to the app.
-    depends_on:
-      nginx:
-        condition: service_started
 
 
   # ── 2. Nginx Reverse Proxy ─────────────────────────────────────────────────
@@ -106,6 +99,10 @@ services:
     image: nginx:1.27-alpine
     container_name: abhi-nginx
     restart: unless-stopped
+
+    depends_on:
+      abhi-trading:
+        condition: service_started
 
     # Public-facing ports — open these in the AWS Security Group.
     # Port 80  → redirects to 443
@@ -138,6 +135,10 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
-    # Nginx needs NET_BIND_SERVICE to bind ports 80 and 443 (< 1024)
+    # Nginx needs NET_BIND_SERVICE (ports 80/443) plus SETUID/SETGID/CHOWN to drop root to nginx user
     cap_add:
       - NET_BIND_SERVICE
+      - CHOWN
+      - SETUID
+      - SETGID
+      - DAC_OVERRIDE
