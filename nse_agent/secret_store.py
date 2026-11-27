@@ -62,18 +62,3 @@ def forget_key(path: Path = DEFAULT) -> bool:
         return True
     except FileNotFoundError:
         return False
-
-
-AUTH_SECRET_FILE = Path("output") / ".auth_secret.dat"
-
-
-def save_auth_secret(secret: str, path: Path | None = None) -> None:
-    save_key(secret, path or AUTH_SECRET_FILE)
-
-
-def load_auth_secret(path: Path | None = None) -> str | None:
-    return load_key(path or AUTH_SECRET_FILE)
-
-
-def forget_auth_secret(path: Path | None = None) -> bool:
-    return forget_key(path or AUTH_SECRET_FILE)

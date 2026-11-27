@@ -37,8 +37,9 @@ services:
       - TZ=Asia/Kolkata
       - PYTHONUNBUFFERED=1
 
-      # Dashboard login password (generate: openssl rand -hex 32)
-      - NSE_AGENT_AUTH_TOKEN=${NSE_AGENT_AUTH_TOKEN}
+      # Dashboard login password (read strictly from .env)
+      - NSE_AGENT_PASSWORD=${NSE_AGENT_PASSWORD:-}
+      - NSE_AGENT_AUTH_TOKEN=${NSE_AGENT_AUTH_TOKEN:-}
 
       # Kotak Neo broker API key (replaces the Windows DPAPI key vault)
       - NSE_KOTAK_CONSUMER_KEY=${NSE_KOTAK_CONSUMER_KEY:-}

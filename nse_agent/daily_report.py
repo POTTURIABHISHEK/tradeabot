@@ -30,7 +30,6 @@ from pathlib import Path
 import pandas as pd
 
 LIVE = Path("output") / "live"
-DEFAULT_TO = "abhishekpotturi139@gmail.com"
 START_CAPITAL = 60_000.0
 PER_TRADE = 20_000.0
 MAX_TRADES = 3
@@ -765,7 +764,10 @@ def main() -> int:
     if a.dry_run:
         print(subject, "\nsaved", out)
         return 0
-    send(subject, text, html, os.environ.get("ABHI_MAIL_TO", DEFAULT_TO))
+    to = os.environ.get("ABHI_MAIL_TO", "").strip()
+    if not to:
+        raise SystemExit("ABHI_MAIL_TO is not set in .env, so nothing was emailed. The report was saved in output/.")
+    send(subject, text, html, to)
     print(f"{datetime.now():%H:%M} emailed: {subject}")
     return 0
 

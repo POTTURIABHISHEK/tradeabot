@@ -550,16 +550,36 @@ document.getElementById('f').onsubmit=async(e)=>{
 </script></body></html>"""
 
 
+def _read_dotenv() -> dict[str, str]:
+    env_path = ROOT / ".env"
+    if not env_path.exists():
+        return {}
+    out: dict[str, str] = {}
+    try:
+        for raw in env_path.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            k = k.strip()
+            v = v.strip()
+            if len(v) >= 2 and v[0] == v[-1] and v[0] in ("'", '"'):
+                v = v[1:-1]
+            if k:
+                out[k] = v
+    except Exception:
+        return {}
+    return out
+
+
 def _configured_secret() -> str:
     import os
-    env_sec = (os.environ.get("NSE_AGENT_AUTH_TOKEN") or os.environ.get("NSE_AGENT_PASSWORD") or "").strip()
-    if env_sec:
-        return env_sec
-    try:
-        from . import secret_store
-        return (secret_store.load_auth_secret() or "").strip()
-    except Exception:
-        return ""
+    dotenv = _read_dotenv()
+    for key in ("NSE_AGENT_PASSWORD", "NSE_AGENT_AUTH_TOKEN"):
+        val = (os.environ.get(key) or dotenv.get(key) or "").strip()
+        if val:
+            return val
+    return ""
 
 
 def _new_session() -> tuple[str, str]:
@@ -692,7 +712,7 @@ class Handler(BaseHTTPRequestHandler):
         import hmac
         token = _configured_secret()
         if not token:
-            return True
+            return False
         if _valid_session(self._session_cookie()):
             return True
         auth = (self.headers.get("Authorization") or "").strip()
@@ -704,18 +724,10 @@ class Handler(BaseHTTPRequestHandler):
         if not host or "@" in host:
             return False
         origin = self.headers.get("Origin")
-        if _configured_secret():
-            if origin is None:
-                return True
-            parsed = urlparse(origin.strip())
-            return parsed.scheme in ("http", "https") and parsed.netloc.lower() == host.lower()
-        host_name = host.split(":", 1)[0].lower()
-        if host_name not in ("127.0.0.1", "localhost"):
-            return False
         if origin is None:
             return True
         parsed = urlparse(origin.strip())
-        return parsed.scheme in ("http", "https") and (parsed.hostname or "").lower() in ("127.0.0.1", "localhost")
+        return parsed.scheme in ("http", "https") and parsed.netloc.lower() == host.lower()
 
     def do_GET(self):
         route = urlparse(self.path).path
@@ -759,7 +771,7 @@ class Handler(BaseHTTPRequestHandler):
         if route.startswith("/api/") and not self._authorized():
             self._json({"error": "Unauthorized"}, 401)
             return
-        if route in ("/", "/console", "/classic") and _configured_secret() and not self._authorized():
+        if route in ("/", "/console", "/classic") and not self._authorized():
             self.send_response(302)
             self.send_header("Location", "/login")
             self.send_header("Cache-Control", "no-store")
@@ -871,7 +883,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             secret = _configured_secret()
             if not secret:
-                self._json({"ok": True, "auth_enabled": False})
+                self._json({"error": "Password is not configured in .env (set NSE_AGENT_PASSWORD)"}, 401)
                 return
             try:
                 payload = json.loads(self._body().decode("utf-8") or "{}")
@@ -882,7 +894,7 @@ class Handler(BaseHTTPRequestHandler):
             if not provided or not hmac.compare_digest(provided, secret):
                 fails.append(now)
                 _LOGIN_FAILS[ip] = fails
-                self._json({"error": "Invalid credentials"}, 401)
+                self._json({"error": "Invalid password"}, 401)
                 return
             _LOGIN_FAILS.pop(ip, None)
             sid, rtok = _new_session()
@@ -899,7 +911,7 @@ class Handler(BaseHTTPRequestHandler):
         if route == "/api/auth/refresh":
             self._body()
             if not _configured_secret():
-                self._json({"ok": True, "auth_enabled": False})
+                self._json({"error": "Password is not configured in .env"}, 401)
                 return
             rotated = _rotate_refresh(self._cookie("nse_refresh"))
             if not rotated:
@@ -920,46 +932,6 @@ class Handler(BaseHTTPRequestHandler):
             self._body()
             _drop_session(self._session_cookie(), self._cookie("nse_refresh"))
             data = json.dumps({"ok": True}).encode()
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Content-Length", str(len(data)))
-            self.send_header("Cache-Control", "no-store")
-            self._clear_auth_cookies()
-            self._security_headers()
-            self.end_headers()
-            self.wfile.write(data)
-            return
-        if route == "/api/auth/setup":
-            if _configured_secret() and not self._authorized():
-                self._json({"error": "Unauthorized"}, 401)
-                return
-            payload = json.loads(self._body().decode("utf-8") or "{}")
-            pw = str(payload.get("password") or payload.get("token") or "").strip()
-            if len(pw) < 6:
-                self._json({"error": "Password must be at least 6 characters"}, 400)
-                return
-            from . import secret_store
-            secret_store.save_auth_secret(pw)
-            sid, rtok = _new_session()
-            data = json.dumps({"ok": True, "locked": True}).encode()
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Content-Length", str(len(data)))
-            self.send_header("Cache-Control", "no-store")
-            self._set_auth_cookies(sid, rtok)
-            self._security_headers()
-            self.end_headers()
-            self.wfile.write(data)
-            return
-        if route == "/api/auth/disable":
-            if not self._authorized():
-                self._json({"error": "Unauthorized"}, 401)
-                return
-            self._body()
-            from . import secret_store
-            secret_store.forget_auth_secret()
-            _drop_session(self._session_cookie(), self._cookie("nse_refresh"))
-            data = json.dumps({"ok": True, "locked": False}).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))

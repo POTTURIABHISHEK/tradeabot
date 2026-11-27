@@ -71,7 +71,6 @@ COPY --from=builder /install /usr/local
 
 # Copy application source (only what .dockerignore allows through)
 COPY --chown=trading:trading nse_agent ./nse_agent
-COPY --chown=trading:trading tests      ./tests
 
 # Pre-create every directory the app will ever write to.
 # Without this the app crashes on first run trying to open files in

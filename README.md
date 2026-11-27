@@ -37,8 +37,3 @@ Autonomous NSE (National Stock Exchange) paper trading, multi-strategy backtesti
 pip install -r requirements.txt
 python -m nse_agent.webapp
 ```
-
-Run tests:
-```bash
-python -m pytest -q
-```

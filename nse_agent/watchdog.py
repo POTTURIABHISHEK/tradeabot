@@ -51,7 +51,6 @@ CONFIG = OUT / "watchdog_config.json"
 LOG = OUT / "watchdog.log"
 DASH = "http://127.0.0.1:8877"
 REPEAT_MIN = 60
-DEFAULT_TO = "abhishekpotturi139@gmail.com"
 
 
 # ------------------------------------------------------------------ small helpers
@@ -102,13 +101,7 @@ def market_closed_today() -> bool:
 def get(url: str, timeout: float = 6.0):
     hdrs = {"User-Agent": "abhi-watchdog"}
     if url.startswith(DASH):
-        tok = (os.environ.get("NSE_AGENT_AUTH_TOKEN") or os.environ.get("NSE_AGENT_PASSWORD") or "").strip()
-        if not tok:
-            try:
-                from . import secret_store
-                tok = (secret_store.load_auth_secret() or "").strip()
-            except Exception:
-                tok = ""
+        tok = (os.environ.get("NSE_AGENT_PASSWORD") or os.environ.get("NSE_AGENT_AUTH_TOKEN") or "").strip()
         if tok:
             hdrs["X-Auth-Token"] = tok
     return urllib.request.urlopen(urllib.request.Request(url, headers=hdrs), timeout=timeout)
@@ -153,7 +146,9 @@ def send_email(subject: str, text: str) -> str:
     frm = os.environ.get("ABHI_MAIL_FROM", "")
     if not pw or not frm:
         return "email not sent (GMAIL_APP_PASSWORD / ABHI_MAIL_FROM not available to this process)"
-    to = load(CONFIG, {}).get("to") or os.environ.get("ABHI_MAIL_TO") or DEFAULT_TO
+    to = load(CONFIG, {}).get("to") or os.environ.get("ABHI_MAIL_TO", "").strip()
+    if not to:
+        return "email not sent (ABHI_MAIL_TO not set in .env)"
     msg = EmailMessage()
     msg["Subject"], msg["From"], msg["To"] = subject, f"ABHI Watchdog <{frm}>", to
     msg["X-Priority"] = "1"
@@ -215,7 +210,9 @@ def send_heartbeat_email(trading_ok: bool, detail: str, st: dict, dry: bool = Fa
     pw, frm = os.environ.get("GMAIL_APP_PASSWORD", "").replace(" ", ""), os.environ.get("ABHI_MAIL_FROM", "")
     if not pw or not frm:
         return "gmail heartbeat not sent (no mail credentials in this process)"
-    to = load(CONFIG, {}).get("to") or os.environ.get("ABHI_MAIL_TO") or DEFAULT_TO
+    to = load(CONFIG, {}).get("to") or os.environ.get("ABHI_MAIL_TO", "").strip()
+    if not to:
+        return "email not sent (ABHI_MAIL_TO not set in .env)"
     msg = EmailMessage()
     msg["Subject"], msg["From"], msg["To"] = f"ABHI-HB {now():%H:%M}", f"ABHI Watchdog <{frm}>", to      # a different subject each time: each heartbeat is its own conversation, so old ones can be deleted
     msg.set_content(f"time={now():%Y-%m-%d %H:%M:%S}\nstatus={'TRADING_OK' if trading_ok else 'TRADING_FAIL'}\ndetail={detail[:300]}")
