@@ -29,6 +29,7 @@ _HISTORY = {"state": "idle", "done": 0, "total": 0, "text": "", "result": None} 
 # ---- Real market prices (live Kotak quotes when available, else real NSE last close) ----
 _TICK_STATE: dict = {}          # sym -> {base, cur, prev, vol, high, low, open}
 _TICK_LOADED = False
+_TICK_LAST_TRY = 0.0
 _TICK_LOCK = threading.Lock()
 
 _PRIORITY_SYMS = [
@@ -40,8 +41,10 @@ _PRIORITY_SYMS = [
 
 def _load_tick_state() -> None:
     """Load real last-bar OHLCV prices for priority symbols from NSE CSVs."""
-    global _TICK_LOADED
+    global _TICK_LOADED, _TICK_LAST_TRY
+    import time
     import pandas as pd
+    _TICK_LAST_TRY = time.monotonic()
     loaded = {}
     for sym in _PRIORITY_SYMS:
         for folder in ("daily_index", "daily", ""):
@@ -68,7 +71,15 @@ def _load_tick_state() -> None:
                 pass
     with _TICK_LOCK:
         _TICK_STATE.update(loaded)
-    _TICK_LOADED = True
+        _TICK_LOADED = bool(loaded)
+
+
+def reload_tick_state() -> None:
+    """Force reload of baseline ticker CSVs (called after background data sync)."""
+    global _TICK_LOADED
+    with _TICK_LOCK:
+        _TICK_LOADED = False
+    _load_tick_state()
 
 
 _CSV_QUOTE_CACHE: dict = {"key": None, "data": {}}
@@ -249,8 +260,8 @@ def _live_swing_mark() -> dict:
 
 def _tick_prices(syms: list[str] | None = None) -> list[dict]:
     """Return real market prices (live Kotak quotes if active, else real NSE last close)."""
-    global _TICK_LOADED
-    if not _TICK_LOADED:
+    import time
+    if not _TICK_LOADED and (time.monotonic() - _TICK_LAST_TRY) >= 15.0:
         _load_tick_state()
     live = _live_kotak_quotes()
     with _TICK_LOCK:
@@ -1187,7 +1198,8 @@ def main() -> None:
             UNIVERSE_FILE.write_text(example.read_text(encoding="utf-8"), encoding="utf-8")
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     threading.Thread(target=auto_connect, daemon=True, name="kotak-auto-connect").start()
-    from . import console_data
+    from . import auto_sync, console_data
+    auto_sync.start_background_sync(DATA_DIR, UNIVERSE_FILE)
     threading.Thread(target=console_data.snapshot, daemon=True, name="console-prewarm").start()
     print(f"NSE Paper Agent is running at http://{args.host}:{args.port}")
     print(f"Data folder: {DATA_DIR}")

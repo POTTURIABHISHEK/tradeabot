@@ -256,18 +256,36 @@ def intraday() -> dict:
     return out
 
 
+def _num(v, default=0.0):
+    """Convert numpy/pandas scalars to finite Python floats (returns default on NaN/Inf)."""
+    try:
+        f = float(v)
+        return f if np.isfinite(f) else default
+    except Exception:
+        return default
+
+
 def swing() -> dict:
-    n5 = pd.read_csv("market_data/daily_index/NIFTY500.csv", parse_dates=["datetime"], index_col="datetime").sort_index()["close"]
-    n5 = n5[~n5.index.duplicated()]
-    ma = n5.rolling(200).mean()
-    d = float((n5.iloc[-1] / ma.iloc[-1] - 1) * 100)
-    ev = pd.read_csv("output/swing_events.csv", parse_dates=["date"])
-    tr = ev[(ev.kind == "NEW 52-WEEK-HIGH ENTRY") & (ev.date < "2022-01-01")].dropna(subset=["price", "ret60"])
+    n5_path = Path("market_data/daily_index/NIFTY500.csv")
+    if n5_path.exists():
+        n5 = pd.read_csv(n5_path, parse_dates=["datetime"], index_col="datetime").sort_index()["close"].dropna()
+        n5 = n5[~n5.index.duplicated()]
+    else:
+        n5 = pd.Series(dtype=float)
+    if len(n5):
+        ma = n5.rolling(200, min_periods=1).mean()
+        d = _num((n5.iloc[-1] / ma.iloc[-1] - 1) * 100) if ma.iloc[-1] else 0.0
+        mkt_date = str(n5.index[-1].date())
+    else:
+        d, mkt_date = 0.0, None
     from . import swing_paper as W
     st = W.load_state()
     raws = sorted(W.RAW.glob("*.csv"))
-    last = pd.read_csv(raws[-1], usecols=["symbol", "series", "close"])
-    last = last[last.series == "EQ"].drop_duplicates("symbol").set_index("symbol").close
+    if raws:
+        last_df = pd.read_csv(raws[-1], usecols=["symbol", "series", "close"])
+        last = last_df[last_df.series == "EQ"].drop_duplicates("symbol").set_index("symbol").close
+    else:
+        last = pd.Series(dtype=float)
     openp = []
     for p_ in st["open"]:
         c = float(last.get(p_["sym"], p_["entry"]))
@@ -277,7 +295,7 @@ def swing() -> dict:
     paper = {"last_day": st["last_day"], "pending": st["pending"], "open": openp, "closed": closed[-15:], "n_closed": len(closed),
              "closed_pnl": round(sum(c["pnl_rs"] for c in st["closed"])), "open_pnl": round(sum(o["pnl_rs"] for o in openp))}
     pc_cut, rc_cut = W._cuts()
-    return {"paper": paper, "market_vs_200d": round(d, 1), "market_date": str(n5.index[-1].date()), "rule_on": d > 0, "price_cut": round(pc_cut),
+    return {"paper": paper, "market_vs_200d": round(d, 1), "market_date": mkt_date, "rule_on": bool(len(n5) and d > 0), "price_cut": round(pc_cut),
             "ret60_cut": round(rc_cut * 100), "hold_days": W.HOLD, "slot": round(W.current_slot(st)), "max_open": 10,
             "history": {"avg_month_pct": 2.0, "worst_month_pct": -6.6, "years": "2022-26"}}
 
@@ -328,9 +346,17 @@ def _lots_for(path) -> dict:
     from . import strangle_paper as SP
     s = SP.load_state(path)
     t = SP.totals(s)
+    clean_totals = {}
+    for k, v in t.items():
+        if isinstance(v, (np.floating, float)):
+            clean_totals[k] = None if not np.isfinite(float(v)) else (round(float(v)) if k.startswith(("pnl", "worst")) else float(v))
+        elif isinstance(v, np.integer):
+            clean_totals[k] = int(v)
+        else:
+            clean_totals[k] = v
     out = {"closed": [{"entry": c["entry"], "expiry": c["expiry"], "S": round(c["S"]), "settle": round(c.get("settle_S", 0)), "move": c.get("move_pct"), "pnl_rs": c.get("pnl_rs"),
                        "kc": c.get("kc"), "kp": c.get("kp")} for c in s["closed"]],
-           "totals": {k: (round(float(v)) if k.startswith(("pnl", "worst")) else (float(v) if isinstance(v, (np.floating, float)) else v)) for k, v in t.items()},
+           "totals": clean_totals,
            "open": s["open"], "last_day": s.get("last_day")}
     if s["open"]:
         out["mark"] = _mark(s)
@@ -434,8 +460,8 @@ def longterm() -> dict:
             since = c[c.index >= pd.Timestamp(h.get("bought", "2000-01-01"))] if h.get("bought") else c.tail(30)
             series = [round(float(v), 2) for v in since.tail(60)]
             t17 = c.tail(17)
-            ch = (t17.pct_change() * 100).tail(16)
-            hist = [{"date": str(i.date()), "close": round(float(t17[i]), 2), "chg": round(float(ch[i]), 2)} for i in ch.index]
+            ch = (t17.pct_change() * 100).dropna().tail(16)
+            hist = [{"date": str(i.date()), "close": round(float(t17[i]), 2), "chg": round(_num(ch[i]), 2)} for i in ch.index]
         else:
             hist = []
         inv, val = h["qty"] * h["avg_cost"], h["qty"] * px
@@ -444,8 +470,8 @@ def longterm() -> dict:
         day_chg += h["qty"] * (px - prev)
         held = (today - _d.fromisoformat(h["bought"])).days if h.get("bought") else None
         rows.append({"sym": sym, "bought": h.get("bought"), "days_held": held, "qty": h["qty"], "avg_cost": h["avg_cost"], "invested": round(inv), "price": round(px, 2),
-                     "price_date": pdate, "prev": round(prev, 2), "day_pct": round(100 * (px / prev - 1), 2), "day_rs": round(h["qty"] * (px - prev)), "value": round(val),
-                     "pnl_rs": round(val - inv), "pnl_pct": round(100 * (val / inv - 1), 2), "low": min(series) if series else None, "high": max(series) if series else None,
+                     "price_date": pdate, "prev": round(prev, 2), "day_pct": round(100 * (px / prev - 1), 2) if prev else 0.0, "day_rs": round(h["qty"] * (px - prev)), "value": round(val),
+                     "pnl_rs": round(val - inv), "pnl_pct": round(100 * (val / inv - 1), 2) if inv else 0.0, "low": min(series) if series else None, "high": max(series) if series else None,
                      "series": series, "history": hist})
     cash = float(st["cash"])
     worth = total_val + cash
@@ -461,17 +487,27 @@ def longterm() -> dict:
                        "amount": round(float(m.group(4)) * float(m.group(5)))})
         elif "setup" in line or "deposit" in line:
             tx.append({"when": line.split()[0][:16].replace("T", " "), "type": "DEPOSIT" if "deposit" in line else "SETUP", "text": line.split(None, 1)[1]})
-    n5 = pd.read_csv("market_data/daily_index/NIFTY500.csv", parse_dates=["datetime"], index_col="datetime").sort_index()["close"]
-    n5 = n5[~n5.index.duplicated()]
-    dd12 = float(n5.iloc[-1] / n5.tail(252).max() - 1) * 100
-    v200 = float(n5.iloc[-1] / n5.rolling(200).mean().iloc[-1] - 1) * 100
+    n5_path = Path("market_data/daily_index/NIFTY500.csv")
+    if n5_path.exists():
+        n5 = pd.read_csv(n5_path, parse_dates=["datetime"], index_col="datetime").sort_index()["close"].dropna()
+        n5 = n5[~n5.index.duplicated()]
+    else:
+        n5 = pd.Series(dtype=float)
+    if len(n5):
+        hi252 = n5.tail(252).max()
+        ma200 = n5.rolling(200, min_periods=1).mean().iloc[-1]
+        dd12 = _num((n5.iloc[-1] / hi252 - 1) * 100) if hi252 else 0.0
+        v200 = _num((n5.iloc[-1] / ma200 - 1) * 100) if ma200 else 0.0
+        mkt_info = {"index_date": str(n5.index[-1].date()), "from_12m_high_pct": round(dd12, 1), "vs_200d_pct": round(v200, 1), "stress": dd12 <= -10}
+    else:
+        mkt_info = {"index_date": None, "from_12m_high_pct": 0.0, "vs_200d_pct": 0.0, "stress": False}
     due = A.next_due(st)
     plan = sorted(Path("output").glob("invest_plan_*.md"), key=lambda p: p.stat().st_mtime)
     return {"worth": round(worth), "invested_cash_in": round(put_in), "cash": round(cash), "holdings_value": round(total_val), "gain_rs": round(worth - put_in),
             "gain_pct": round(100 * (worth / put_in - 1), 2) if put_in else None, "day_rs": round(day_chg), "holdings": rows, "transactions": list(reversed(tx)), "flows": flows,
             "sip": st.get("sip", 0), "last_check": st.get("last_check"), "next_due": str(due), "due": due <= today, "last_review": st.get("last_review"),
             "approved_sells": st.get("approved_sells", []), "cooling": st.get("cooling", {}),
-            "market": {"index_date": str(n5.index[-1].date()), "from_12m_high_pct": round(dd12, 1), "vs_200d_pct": round(v200, 1), "stress": dd12 <= -10},
+            "market": mkt_info,
             "plan_date": plan[-1].stem.replace("invest_plan_", "") if plan else None, "plan": plan[-1].read_text(encoding="utf-8") if plan else ""}
 
 
@@ -494,9 +530,13 @@ def health() -> dict:
 
 def blend_summary() -> dict:
     """Compute live pledged portfolio stats (GAP 2.6x + 4.5x V2 + 1.5x V3 on same capital; 0.35x size when VIX <= 1Y median)."""
-    g = pd.read_csv("output/growth_monthly.csv", index_col=0)
+    gm_p = Path("output/growth_monthly.csv")
+    v2_p = Path("output/strangle_replay_v2.csv")
+    if not (gm_p.exists() and v2_p.exists()):
+        return {}
+    g = pd.read_csv(gm_p, index_col=0)
     g.index = pd.PeriodIndex(g.index, freq="M")
-    v2 = pd.read_csv("output/strangle_replay_v2.csv")
+    v2 = pd.read_csv(v2_p)
     v2["ym"] = pd.to_datetime(v2["entry"]).dt.to_period("M")
     v2["w_pnl"] = v2["pnl_rs"] * v2["primary"].map(lambda p: 1.0 if p else 0.35)
     v2_mo = (v2.groupby("ym")["w_pnl"].sum() / 195_000.0 * 100).reindex(g.index, fill_value=0.0)
@@ -529,16 +569,21 @@ _REGIME_CACHE: dict = {"t": 0.0, "info": None}
 
 def _cached_regime_info() -> dict:
     now = time.time()
-    if _REGIME_CACHE["info"] is not None and (now - _REGIME_CACHE["t"]) < 60.0:
+    n15_path = Path("market_data/NIFTY.csv")
+    ttl = 60.0 if n15_path.exists() else 10.0
+    if _REGIME_CACHE["info"] is not None and (now - _REGIME_CACHE["t"]) < ttl:
         return _REGIME_CACHE["info"]
     from .market_context import assess_market
     from .marketdata import load_ohlcv
     try:
-        n15 = load_ohlcv(Path("market_data/NIFTY.csv")).tail(600)
-        v15 = load_ohlcv(Path("market_data/INDIA_VIX.csv")).tail(600) if Path("market_data/INDIA_VIX.csv").exists() else None
-        n60 = load_ohlcv(Path("market_data/60m/NIFTY.csv")).tail(300) if Path("market_data/60m/NIFTY.csv").exists() else None
-        m_ctx = assess_market(n15, v15, n60)
-        info = {"mode": m_ctx.mode, "direction": m_ctx.direction, "regime": m_ctx.regime, "active_strategy": m_ctx.active_strategy, "reason": m_ctx.reason}
+        if not n15_path.exists():
+            info = {"mode": "GREEN", "direction": "UP", "regime": "TRENDING_BULL", "active_strategy": "BREAKOUT_LONG", "reason": "Waiting for initial NIFTY 15m data sync"}
+        else:
+            n15 = load_ohlcv(n15_path).tail(600)
+            v15 = load_ohlcv(Path("market_data/INDIA_VIX.csv")).tail(600) if Path("market_data/INDIA_VIX.csv").exists() else None
+            n60 = load_ohlcv(Path("market_data/60m/NIFTY.csv")).tail(300) if Path("market_data/60m/NIFTY.csv").exists() else None
+            m_ctx = assess_market(n15, v15, n60)
+            info = {"mode": m_ctx.mode, "direction": m_ctx.direction, "regime": m_ctx.regime, "active_strategy": m_ctx.active_strategy, "reason": m_ctx.reason}
     except Exception as exc:
         info = {"mode": "GREEN", "direction": "UP", "regime": "TRENDING_BULL", "active_strategy": "BREAKOUT_LONG", "reason": str(exc)}
     _REGIME_CACHE["t"] = now

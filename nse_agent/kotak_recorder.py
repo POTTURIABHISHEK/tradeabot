@@ -196,6 +196,18 @@ def day_loop(rec: Rec, today: date) -> None:
 
 def run(client) -> None:
     try:
+        wl_path = Path("output/live_watchlist.json")
+        while not wl_path.exists():
+            STATE["status"] = "waiting for output/live_watchlist.json"
+            heartbeat(STATE["status"])
+            try:
+                if len(list(Path("market_data/bhav/raw").glob("*.csv"))) >= 15 and Path("market_data/daily_index/NIFTY500.csv").exists():
+                    build_watchlist()
+                    if wl_path.exists():
+                        break
+            except Exception:
+                pass
+            time.sleep(30)
         rec = Rec(client)
         while date.today() <= STOP_AFTER:
             today = date.today()
